@@ -1470,12 +1470,12 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       <div style="padding:10px 12px;margin-bottom:12px;background:${reportAccentSoft};border-radius:8px;">
         <h3 style="margin:0 0 6px;font-size:13px;color:${reportAccent};">الإجماليات</h3>
         <table style="width:100%;font-size:10px;border-collapse:collapse;">
-          <tr><td style="color:${reportPalette.muted};padding:2px 0;">ل.س — له:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[0].credit, "SYP"))}</td></tr>
-          <tr><td style="color:${reportPalette.muted};padding:2px 0;">ل.س — عليه:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[0].debit, "SYP"))}</td></tr>
+          <tr><td style="color:${reportPalette.muted};padding:2px 0;">ل.س — له:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[0].debit, "SYP"))}</td></tr>
+          <tr><td style="color:${reportPalette.muted};padding:2px 0;">ل.س — عليه:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[0].credit, "SYP"))}</td></tr>
           <tr><td style="color:${reportAccent};font-weight:600;padding:2px 0;">ل.س — الرصيد:</td><td style="color:${reportPalette.positive};font-weight:700;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[0].balance, "SYP"))}</td></tr>
           <tr><td colspan="2" style="height:4px;"></td></tr>
-          <tr><td style="color:${reportPalette.muted};padding:2px 0;">$ — له:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[1].credit, "USD"))}</td></tr>
-          <tr><td style="color:${reportPalette.muted};padding:2px 0;">$ — عليه:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[1].debit, "USD"))}</td></tr>
+          <tr><td style="color:${reportPalette.muted};padding:2px 0;">$ — له:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[1].debit, "USD"))}</td></tr>
+          <tr><td style="color:${reportPalette.muted};padding:2px 0;">$ — عليه:</td><td style="font-weight:600;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[1].credit, "USD"))}</td></tr>
           <tr><td style="color:${reportAccent};font-weight:600;padding:2px 0;">$ — الرصيد:</td><td style="color:${reportPalette.positive};font-weight:700;padding:2px 0;">${escapeHtml(formatAmount(totalsByCurrency[1].balance, "USD"))}</td></tr>
         </table>
       </div>
