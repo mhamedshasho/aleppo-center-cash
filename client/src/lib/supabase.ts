@@ -2,7 +2,7 @@ import { createClient } from "@neon/neon-js/supabase";
 
 const neonUrl = (import.meta.env.VITE_NEON_URL as string | undefined)?.trim();
 
-export const isSupabaseConfigured = Boolean(neonUrl);
+export const isNeonConfigured = Boolean(neonUrl);
 
 type RealtimeFilter = {
   event: "*" | "INSERT" | "UPDATE" | "DELETE";
