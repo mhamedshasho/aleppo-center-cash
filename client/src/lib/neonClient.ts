@@ -126,7 +126,9 @@ export const neonClient = Object.assign(baseClient, {
 
 export async function getNeonSession() {
   const { data } = await baseClient.auth.getSession();
-  return data?.session ?? null;
+  // Neon Better Auth returns { session, user }. Keep both: user.id is the
+  // authenticated identity used by workspace membership and RLS operations.
+  return data ?? null;
 }
 
 export async function signInWithPassword(email: string, password: string) {
@@ -153,7 +155,10 @@ export async function signUpWithPassword(email: string, password: string) {
 
 export async function verifyNeonEmailOtp(email: string, token: string) {
   try {
-    const data = await baseClient.auth.emailOtp.verifyEmail({ email, otp: token });
+    const auth = baseClient.auth as unknown as {
+      emailOtp: { verifyEmail: (input: { email: string; otp: string }) => Promise<unknown> };
+    };
+    const data = await auth.emailOtp.verifyEmail({ email, otp: token });
     return { data, error: null };
   } catch (error) {
     return { data: null, error };
