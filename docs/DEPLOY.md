@@ -17,7 +17,7 @@ Do not put a database owner password, private API key, or other server secret in
 
 ## Hosting
 
-Deploy the Vite application using the repository's configured build command and output directory. Neon is the authentication and database provider; no Supabase project or Supabase environment variables are required.
+Deploy the Vite application using the repository's configured build command and output directory. Neon is the authentication and database provider; no legacy database provider project or legacy database provider environment variables are required.
 
 ## Neon production checklist
 
