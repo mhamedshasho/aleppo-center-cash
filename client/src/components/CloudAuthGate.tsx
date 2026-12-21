@@ -394,7 +394,7 @@ export default function CloudAuthGate() {
   const submitEmailVerification = async () => {
     const cleanEmail = normalizeEmail(email);
     const code = verificationCode.trim();
-    if (!isValidEmail(cleanEmail) || !/^\\d{6}$/.test(code)) {
+    if (!isValidEmail(cleanEmail) || !/^\d{6}$/.test(code)) {
       toast.error("أدخل رمز التحقق المكوّن من ٦ أرقام.");
       return;
     }
@@ -749,7 +749,7 @@ export default function CloudAuthGate() {
         </> : <>
           <p className="login-copy">أرسلنا رمز تحقق إلى <strong dir="ltr">{email}</strong>. أدخله لإكمال إنشاء حسابك على Neon.</p>
           <label className="field-label" htmlFor="auth-otp">رمز التحقق</label>
-          <div className="key-input-wrap"><input id="auth-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} onKeyDown={(event) => { if (event.key === "Enter") void submitEmailVerification(); }} placeholder="000000" dir="ltr" /></div>
+          <div className="key-input-wrap"><input id="auth-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} onKeyDown={(event) => { if (event.key === "Enter") void submitEmailVerification(); }} placeholder="000000" dir="ltr" /></div>
           <button className="primary-btn full" disabled={busy || verificationCode.length !== 6} onClick={() => void submitEmailVerification()}>{busy ? <Loader2 className="spin" size={17} /> : <KeyRound size={17} />} تأكيد البريد الإلكتروني <ArrowLeft size={17} /></button>
           <button className="text-btn auth-signout" disabled={busy} onClick={() => { setAwaitingEmailVerification(false); setVerificationCode(""); }}>العودة لتسجيل الدخول</button>
         </>}

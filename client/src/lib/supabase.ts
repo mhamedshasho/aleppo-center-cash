@@ -30,6 +30,8 @@ function createPollChannel(): PollChannel {
         let query = baseClient.from(listener.config.table).select("*");
         const match = listener.config.filter?.match(/^([a-zA-Z0-9_]+)=eq\.(.+)$/);
         if (match) query = query.eq(match[1], match[2]);
+        if (listener.config.table === "audit_log") query = query.order("id", { ascending: false });
+        else if (listener.config.table === "accounts" || listener.config.table === "payments") query = query.order("updated_at", { ascending: false });
         const { data, error } = await query.limit(listener.config.table === "audit_log" ? 100 : 250);
         if (error || !Array.isArray(data)) continue;
         const current = new Map<string, Record<string, unknown>>();
