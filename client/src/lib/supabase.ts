@@ -116,6 +116,7 @@ export const supabase = Object.assign(baseClient, {
 });
 
 export const isSupabaseConfigured = isNeonConfigured;
+export const isGoogleOAuthConfigured = import.meta.env.VITE_GOOGLE_OAUTH_ENABLED === "true";
 
 export async function getSupabaseSession() {
   const { data, error } = await supabase.auth.getSession();
@@ -146,8 +147,8 @@ export async function signInWithGoogle() {
   return result;
 }
 
-export async function verifyNeonEmailOtp(email: string, token: string) {
-  return supabase.auth.verifyOtp({ email, token, type: "signup" });
+export async function verifyNeonEmailOtp(email: string, token: string, type: "signup" | "email" = "signup") {
+  return supabase.auth.verifyOtp({ email, token, type });
 }
 
 export async function signOutSupabase() {
