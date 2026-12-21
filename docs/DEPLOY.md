@@ -1,22 +1,27 @@
-# Deploy
+# Deployment
 
-## Production hosting
+## Production hosting — GitHub Pages
 
-The production web app is hosted on Cloudflare Pages at https://aleppo-center-cash.pages.dev/ and is connected to the `main` branch of this repository.
+The production web app is hosted directly from this repository using GitHub Pages:
 
-- Build command: `corepack enable && corepack prepare pnpm@10.4.1 --activate && pnpm install --no-frozen-lockfile && pnpm exec vite build`
+https://mhamedshasho.github.io/aleppo-center-cash/
+
+The `.github/workflows/deploy-pages.yml` workflow builds the Vite app from `main` and deploys `dist/public` to GitHub Pages. No third-party hosting provider is required.
+
+- Build command: `pnpm exec vite build`
 - Output directory: `dist/public`
+- Vite base path: `/aleppo-center-cash/`
 - Public build variables: `VITE_NEON_DATABASE_URL` and `VITE_NEON_AUTH_URL` (Neon endpoints; not secrets).
-- Cloudflare Pages automatically deploys changes pushed to `main`.
+- A `404.html` copy of the app entry point preserves client-side routing on GitHub Pages.
 
-The Android APK, Electron Windows app, and Tauri portable Windows app load this production URL in their WebView. UI and application logic updates therefore reach installed clients on their next page load/reload. Native bridge, permissions, and operating-system integration changes still require a new installer/APK.
+The Android APK, Electron Windows app, and Tauri Windows app load this GitHub Pages URL in their WebView. Web UI and application logic updates are delivered on the next page load/reload. Native bridge, permissions, and operating-system integration changes still require a new installer/APK.
 
 ## Build and test
 
 ```bash
-pnpm install --frozen-lockfile
+pnpm install --no-frozen-lockfile
 pnpm check
-pnpm build
+pnpm exec vite build
 ```
 
 Do not put a database owner password, private API key, or other server secret in a Vite variable.
@@ -24,7 +29,8 @@ Do not put a database owner password, private API key, or other server secret in
 ## Neon production checklist
 
 - Neon Auth is configured for email/password sign-up and email verification.
-- Trusted origins include the production Pages domain.
+- Trusted origins include `https://mhamedshasho.github.io`.
+- Neon Data API CORS allows the same GitHub Pages origin.
 - RLS is enabled on workspace-scoped tables.
 - Active workspace members can read, create, update, and delete accounting records.
 - A non-member cannot read another workspace.
@@ -34,7 +40,7 @@ Do not put a database owner password, private API key, or other server secret in
 ## Release checklist
 
 - `pnpm check` passes.
-- `pnpm build` passes.
+- `pnpm exec vite build` passes.
 - No secrets or production exports are committed.
 - Owner and Member can sign in separately.
 - A stale payment update is surfaced as a conflict.
