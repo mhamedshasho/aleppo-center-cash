@@ -140,7 +140,7 @@ export async function pullCloudAccounts(workspaceId: string): Promise<LocalAccou
       remoteId: payment.id,
       version: payment.version,
       name: payment.name,
-      amount: payment.amount_minor,
+      amount: payment.currency === "USD" ? payment.amount_minor / 100 : payment.amount_minor,
       currency: payment.currency,
       type: payment.payment_type,
       date: payment.occurred_on,
@@ -279,7 +279,7 @@ async function pushPayment(
     workspace_id: workspaceId,
     account_id: accountRemoteId,
     name: payment.name.trim(),
-    amount_minor: Math.round(payment.amount),
+    amount_minor: Math.round(payment.amount * (payment.currency === "USD" ? 100 : 1)),
     currency: payment.currency,
     payment_type: payment.type,
     occurred_on: payment.date,
@@ -510,7 +510,7 @@ export async function pushLocalAccounts(
         if (!serverPaymentsByRemoteId.has(payment.remoteId)) return [];
         const saved = serverPayments.find((item) => item.id === payment.remoteId);
         return saved
-          ? [{ ...payment, remoteId: saved.id, version: saved.version, name: saved.name, amount: saved.amount_minor, currency: saved.currency, type: saved.payment_type, date: saved.occurred_on }]
+          ? [{ ...payment, remoteId: saved.id, version: saved.version, name: saved.name, amount: saved.currency === "USD" ? saved.amount_minor / 100 : saved.amount_minor, currency: saved.currency, type: saved.payment_type, date: saved.occurred_on }]
           : [];
       }),
     }];
