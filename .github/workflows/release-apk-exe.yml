@@ -57,7 +57,7 @@ jobs:
         run: pnpm exec vite build
 
       - name: Initialize Capacitor Android project
-        run: pnpm exec cap init "Aleppo Center Cash" "com.mhamedshasho.aleppocentercash" --web-dir dist/public
+        run: pnpm exec cap init "Aleppo Center Cash" "com.shashocompany.aleppocentercash" --web-dir dist/public
 
       - name: Generate Android project
         run: pnpm exec cap add android
