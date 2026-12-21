@@ -1,19 +1,20 @@
-import { createClient } from "@neon/neon-js/supabase";
-import { createAuthClient } from "@neon/neon-js/auth";
+import { createClient } from "@neon/neon-js";
 
 const databaseUrl =
   (import.meta.env.VITE_NEON_DATABASE_URL as string | undefined) ||
   "https://ep-patient-butterfly-bgfm8hsc.c-9.eu-central-1.aws.neon.tech/neondb";
-
-export const isNeonConfigured = Boolean(databaseUrl);
-const baseClient = createClient(databaseUrl);
-
-// The Neon compatibility adapter does not expose Managed Auth's
-// email-verification endpoint. Use the official Neon Auth client for OTP.
 const neonAuthUrl =
   (import.meta.env.VITE_NEON_AUTH_URL as string | undefined) ||
   "https://ep-patient-butterfly-bgfm8hsc.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth";
-const neonAuthClient = createAuthClient(neonAuthUrl);
+
+export const isNeonConfigured = Boolean(databaseUrl && neonAuthUrl);
+
+// Use Neon’s native Better Auth + Data API client. No Supabase project,
+// credentials, or Supabase-compatible auth adapter is used.
+const baseClient = createClient({
+  auth: { url: neonAuthUrl },
+  dataApi: { url: databaseUrl },
+});
 
 type ChangeEvent = "*" | "INSERT" | "UPDATE" | "DELETE";
 type ChangeConfig = { event?: ChangeEvent; schema?: string; table: string; filter?: string };
@@ -123,38 +124,88 @@ export const neonClient = Object.assign(baseClient, {
   functions,
 });
 
-
 export async function getNeonSession() {
-  const { data, error } = await neonClient.auth.getSession();
-  if (error) throw error;
-  return data.session;
+  const { data } = await baseClient.auth.getSession();
+  return data?.session ?? null;
 }
 
 export async function signInWithPassword(email: string, password: string) {
-  return neonClient.auth.signInWithPassword({ email, password });
+  try {
+    const result = await baseClient.auth.signIn.email({ email, password });
+    return { data: result.data ?? null, error: null };
+  } catch (error) {
+    return { data: null, error };
+  }
 }
 
 export async function signUpWithPassword(email: string, password: string) {
-  return neonClient.auth.signUp({ email, password });
+  try {
+    const result = await baseClient.auth.signUp.email({
+      email,
+      password,
+      name: email.split("@")[0] || "User",
+    });
+    return { data: result.data ?? null, error: null };
+  } catch (error) {
+    return { data: null, error };
+  }
 }
 
 export async function verifyNeonEmailOtp(email: string, token: string) {
-  const emailOtpClient = neonAuthClient as typeof neonAuthClient & {
-    emailOtp: {
-      verifyEmail: (input: { email: string; otp: string }) => Promise<{ data: unknown; error: unknown }>;
-    };
-  };
-  return emailOtpClient.emailOtp.verifyEmail({ email, otp: token });
+  try {
+    const data = await baseClient.auth.emailOtp.verifyEmail({ email, otp: token });
+    return { data, error: null };
+  } catch (error) {
+    return { data: null, error };
+  }
 }
 
 export async function resendNeonEmailVerification(email: string) {
-  return neonAuthClient.sendVerificationEmail({
-    email,
-    callbackURL: window.location.origin + "/",
-  });
+  try {
+    const data = await baseClient.auth.sendVerificationEmail({
+      email,
+      callbackURL: window.location.origin + "/",
+    });
+    return { data, error: null };
+  } catch (error) {
+    return { data: null, error };
+  }
 }
 
 export async function signOutNeon() {
-  const { error } = await neonClient.auth.signOut();
-  if (error) throw error;
+  await baseClient.auth.signOut();
+}
+
+export async function refreshNeonSession() {
+  return getNeonSession();
+}
+
+export function onNeonAuthStateChange(callback: (event: string, session: unknown) => void) {
+  let active = true;
+  let previous = "";
+  const checkSession = async (initial = false) => {
+    if (!active) return;
+    try {
+      const session = await getNeonSession();
+      const signature = session ? JSON.stringify(session) : "";
+      if (initial || signature !== previous) {
+        previous = signature;
+        callback(initial ? "INITIAL_SESSION" : session ? "SIGNED_IN" : "SIGNED_OUT", session);
+      }
+    } catch (error) {
+      console.warn("[AleppoCenterCash] Neon session check failed", error);
+    }
+  };
+  void checkSession(true);
+  const timer = setInterval(() => void checkSession(), 3000);
+  return {
+    data: {
+      subscription: {
+        unsubscribe: () => {
+          active = false;
+          clearInterval(timer);
+        },
+      },
+    },
+  };
 }
