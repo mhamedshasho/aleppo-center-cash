@@ -12,6 +12,7 @@ import {
   signInWithPassword,
   signUpWithPassword,
   verifyNeonEmailOtp,
+  resendNeonEmailVerification,
   supabase,
 } from "@/lib/supabase";
 
@@ -83,7 +84,6 @@ export default function CloudAuthGate() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
-  const [verificationType, setVerificationType] = useState<"signup" | "email">("signup");
   const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState("");
@@ -368,7 +368,6 @@ export default function CloudAuthGate() {
       if (result.error) throw result.error;
       if (mode === "signup") {
         setVerificationCode("");
-        setVerificationType("signup");
         setAwaitingEmailVerification(true);
         const cooldown = Date.now() + 60 * 1000;
         signupCooldownUntilMemory = cooldown;
@@ -389,13 +388,30 @@ export default function CloudAuthGate() {
       }
       const rawMessage = error instanceof Error ? error.message.toLowerCase() : String(error ?? "").toLowerCase();
       if (mode === "login" && (rawMessage.includes("email not confirmed") || rawMessage.includes("email is not verified") || rawMessage.includes("verification required"))) {
-        setVerificationType("email");
         setVerificationCode("");
         setAwaitingEmailVerification(true);
         toast.info("هذا البريد يحتاج تأكيداً. أدخل رمز التحقق الذي أرسله الخادم إلى بريدك.");
       } else {
         toast.error(getAuthErrorMessage(error, mode));
       }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendEmailVerification = async () => {
+    const cleanEmail = normalizeEmail(email);
+    if (!isValidEmail(cleanEmail)) {
+      toast.error("اكتب بريد إلكتروني صحيح أولاً.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await resendNeonEmailVerification(cleanEmail);
+      if (result.error) throw result.error;
+      toast.success("تم طلب رمز تحقق جديد. افحص البريد الوارد ومجلد الرسائل غير المرغوبة.");
+    } catch (error) {
+      toast.error(getAuthErrorMessage(error, "signup"));
     } finally {
       setBusy(false);
     }
@@ -410,7 +426,7 @@ export default function CloudAuthGate() {
     }
     setBusy(true);
     try {
-      const result = await verifyNeonEmailOtp(cleanEmail, code, verificationType);
+      const result = await verifyNeonEmailOtp(cleanEmail, code);
       if (result.error) throw result.error;
       setAwaitingEmailVerification(false);
       setVerificationCode("");
@@ -750,6 +766,7 @@ export default function CloudAuthGate() {
           <label className="field-label" htmlFor="auth-otp">رمز التحقق</label>
           <div className="key-input-wrap"><input id="auth-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} onKeyDown={(event) => { if (event.key === "Enter") void submitEmailVerification(); }} placeholder="000000" dir="ltr" /></div>
           <button className="primary-btn full" disabled={busy || verificationCode.length !== 6} onClick={() => void submitEmailVerification()}>{busy ? <Loader2 className="spin" size={17} /> : <KeyRound size={17} />} تأكيد البريد الإلكتروني <ArrowLeft size={17} /></button>
+          <button className="text-btn" disabled={busy} onClick={() => void resendEmailVerification()}>إعادة إرسال رمز التحقق</button>
           <button className="text-btn auth-signout" disabled={busy} onClick={() => { setAwaitingEmailVerification(false); setVerificationCode(""); }}>العودة لتسجيل الدخول</button>
         </>}
         <div className="privacy-note"><KeyRound size={16} /> مصادقة Neon وحماية صلاحيات قاعدة البيانات</div>
