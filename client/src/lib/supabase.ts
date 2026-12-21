@@ -1,4 +1,5 @@
 import { createClient } from "@neon/neon-js/supabase";
+import { createAuthClient } from "@neon/neon-js/auth";
 
 const databaseUrl =
   (import.meta.env.VITE_NEON_DATABASE_URL as string | undefined) ||
@@ -6,6 +7,13 @@ const databaseUrl =
 
 export const isNeonConfigured = Boolean(databaseUrl);
 const baseClient = createClient(databaseUrl);
+
+// The Supabase compatibility adapter does not expose Managed Auth's
+// email-verification endpoint. Use the official Neon Auth client for OTP.
+const neonAuthUrl =
+  (import.meta.env.VITE_NEON_AUTH_URL as string | undefined) ||
+  "https://ep-patient-butterfly-bgfm8hsc.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth";
+const neonAuthClient = createAuthClient(neonAuthUrl);
 
 type ChangeEvent = "*" | "INSERT" | "UPDATE" | "DELETE";
 type ChangeConfig = { event?: ChangeEvent; schema?: string; table: string; filter?: string };
@@ -131,8 +139,15 @@ export async function signUpWithPassword(email: string, password: string) {
   return supabase.auth.signUp({ email, password });
 }
 
-export async function verifyNeonEmailOtp(email: string, token: string, type: "signup" | "email" = "signup") {
-  return supabase.auth.verifyOtp({ email, token, type });
+export async function verifyNeonEmailOtp(email: string, token: string) {
+  return neonAuthClient.emailOtp.verifyEmail({ email, otp: token });
+}
+
+export async function resendNeonEmailVerification(email: string) {
+  return neonAuthClient.sendVerificationEmail({
+    email,
+    callbackURL: window.location.origin + "/",
+  });
 }
 
 export async function signOutSupabase() {
