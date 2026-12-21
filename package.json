@@ -125,7 +125,8 @@
     "files": [
       "dist/public/**/*",
       "electron/**/*",
-      "package.json"
+      "package.json",
+      "build/icon.ico"
     ],
     "win": {
       "target": [
