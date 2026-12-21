@@ -160,7 +160,7 @@ export default function CloudAuthGate() {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const { data: memberships, error: membershipsError } = await client
           .from("workspace_members")
-          .select("workspace_id, role, joined_at, workspaces(name, slug)")
+          .select("workspace_id, role, joined_at")
           .eq("user_id", session.user.id)
           .eq("active", true)
           .order("joined_at", { ascending: true });
@@ -175,12 +175,32 @@ export default function CloudAuthGate() {
           setWorkspace(null);
           setAvailableWorkspaces([]);
           setWorkspaceLoading(false);
-          toast.error("تعذر تحميل مساحات العمل.");
+          toast.error("تعذر تحميل عضويات مساحات العمل من الخادم. لم نستخدم بيانات محلية قديمة.");
           return;
         }
 
+        const workspaceIds = (memberships ?? []).map((row) => row.workspace_id);
+        const { data: workspaceRows, error: workspacesError } = workspaceIds.length
+          ? await client.from("workspaces").select("id, name, slug").in("id", workspaceIds)
+          : { data: [], error: null };
+
+        if (!active) return;
+
+        if (workspacesError) {
+          if (attempt < 2) {
+            await new Promise((resolve) => window.setTimeout(resolve, 400));
+            continue;
+          }
+          setWorkspace(null);
+          setAvailableWorkspaces([]);
+          setWorkspaceLoading(false);
+          toast.error("تعذر تحميل بيانات مساحات العمل من الخادم.");
+          return;
+        }
+
+        const workspacesById = new Map((workspaceRows ?? []).map((row) => [row.id, row]));
         const options = (memberships ?? []).flatMap((row) => {
-          const workspaceRow = Array.isArray(row.workspaces) ? row.workspaces[0] : row.workspaces;
+          const workspaceRow = workspacesById.get(row.workspace_id);
           if (!workspaceRow?.slug) return [];
           return [{
             id: row.workspace_id,
@@ -452,22 +472,46 @@ export default function CloudAuthGate() {
       });
       if (error) throw error;
 
-      const { data: membership, error: membershipError } = await neonClient
-        .from("workspace_members")
-        .select("workspace_id, role, workspaces(name, slug)")
-        .eq("user_id", session.user.id)
-        .eq("active", true)
-        .eq("workspace_id", data)
-        .maybeSingle();
+      const createdWorkspaceId = typeof data === "string"
+        ? data
+        : String((data as { id?: string; create_workspace?: string } | null)?.id ?? (data as { create_workspace?: string } | null)?.create_workspace ?? "");
+      if (!createdWorkspaceId) {
+        throw new Error("وصل رد غير مكتمل من الخادم بعد إنشاء مساحة العمل. أعد تحميل الصفحة للتحقق من النتيجة قبل إعادة الإنشاء.");
+      }
 
-      if (membershipError) throw membershipError;
-      if (!membership) throw new Error("تم إنشاء مساحة العمل لكن تعذر تأكيد العضوية السحابية.");
+      let membership: { workspace_id: string; role: "owner" | "member" } | null = null;
+      let workspaceRow: { id: string; name: string; slug: string } | null = null;
+      let confirmationError: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const membershipResult = await neonClient
+          .from("workspace_members")
+          .select("workspace_id, role")
+          .eq("user_id", session.user.id)
+          .eq("active", true)
+          .eq("workspace_id", createdWorkspaceId)
+          .maybeSingle();
+        const workspaceResult = await neonClient
+          .from("workspaces")
+          .select("id, name, slug")
+          .eq("id", createdWorkspaceId)
+          .maybeSingle();
 
-      const workspaceRow = Array.isArray(membership.workspaces) ? membership.workspaces[0] : membership.workspaces;
+        confirmationError = membershipResult.error ?? workspaceResult.error;
+        membership = membershipResult.data as typeof membership;
+        workspaceRow = workspaceResult.data as typeof workspaceRow;
+        if (!confirmationError && membership && workspaceRow) break;
+        if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, 350));
+      }
+
+      if (confirmationError) throw confirmationError;
+      if (!membership || !workspaceRow) {
+        throw new Error("أرسل الخادم نتيجة الإنشاء لكن لم تكتمل قراءة العضوية والمساحة. لم نحاول حذف أي بيانات؛ أعد تحميل الصفحة وسيتم استرجاع المساحة من الخادم.");
+      }
+
       const createdWorkspace = {
         id: membership.workspace_id,
-        name: workspaceRow?.name ?? workspaceName.trim(),
-        slug: workspaceRow?.slug ?? workspaceName.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, ""),
+        name: workspaceRow.name ?? workspaceName.trim(),
+        slug: workspaceRow.slug,
         role: membership.role,
       } as Exclude<WorkspaceState, null>;
 
@@ -615,20 +659,26 @@ export default function CloudAuthGate() {
               display_name: displayName.trim(),
             });
             if (error) throw error;
-            const { data: membership, error: membershipError } = await neonClient
-              .from("workspace_members")
-              .select("workspace_id, role, workspaces(name, slug)")
-              .eq("user_id", session.user.id)
-              .eq("active", true)
-              .eq("workspace_id", data)
-              .maybeSingle();
-            if (membershipError) throw membershipError;
-            if (!membership) throw new Error("تم إنشاء مساحة العمل لكن تعذر تأكيد العضوية السحابية.");
-            const workspaceRow = Array.isArray(membership.workspaces) ? membership.workspaces[0] : membership.workspaces;
+            const createdWorkspaceId = typeof data === "string"
+              ? data
+              : String((data as { id?: string; create_workspace?: string } | null)?.id ?? (data as { create_workspace?: string } | null)?.create_workspace ?? "");
+            if (!createdWorkspaceId) throw new Error("لم يصل معرّف مساحة العمل من الخادم. أعد تحميل الصفحة للتحقق قبل إعادة الإنشاء.");
+
+            const [membershipResult, workspaceResult] = await Promise.all([
+              neonClient.from("workspace_members").select("workspace_id, role").eq("user_id", session.user.id).eq("active", true).eq("workspace_id", createdWorkspaceId).maybeSingle(),
+              neonClient.from("workspaces").select("id, name, slug").eq("id", createdWorkspaceId).maybeSingle(),
+            ]);
+            if (membershipResult.error) throw membershipResult.error;
+            if (workspaceResult.error) throw workspaceResult.error;
+            if (!membershipResult.data || !workspaceResult.data) {
+              throw new Error("تم تنفيذ الإنشاء، لكن تعذّر تأكيد المساحة والعضوية من الخادم. أعد تحميل الصفحة لاسترجاعها قبل المحاولة مرة ثانية.");
+            }
+            const membership = membershipResult.data;
+            const workspaceRow = workspaceResult.data;
             const createdWorkspace = {
               id: membership.workspace_id,
-              name: workspaceRow?.name ?? name.trim(),
-              slug: workspaceRow?.slug ?? name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, ""),
+              name: workspaceRow.name ?? name.trim(),
+              slug: workspaceRow.slug,
               role: membership.role,
             } as Exclude<WorkspaceState, null>;
             setPendingWorkspace(createdWorkspace);
