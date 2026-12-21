@@ -1,6 +1,10 @@
 import { createClient } from "@neon/neon-js/supabase";
 
-const neonUrl = (import.meta.env.VITE_NEON_URL as string | undefined)?.trim();
+// The endpoint is public (it contains no database password or secret), so standalone Android/Desktop builds
+// keep working even when their CI pipeline does not inject Vite environment variables.
+const neonUrl =
+  (import.meta.env.VITE_NEON_URL as string | undefined)?.trim() ||
+  "https://ep-patient-butterfly-bgfm8hsc.c-9.eu-central-1.aws.neon.tech/neondb";
 
 export const isNeonConfigured = Boolean(neonUrl);
 
