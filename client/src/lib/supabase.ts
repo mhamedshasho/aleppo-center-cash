@@ -132,10 +132,18 @@ export async function signUpWithPassword(email: string, password: string) {
 }
 
 export async function signInWithGoogle() {
-  return supabase.auth.signInWithOAuth({
+  const redirectTo = new URL("/", window.location.origin).toString();
+  const result = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: window.location.origin },
+    options: { redirectTo, skipBrowserRedirect: true },
   });
+  if (result.error) return result;
+  const authorizationUrl = result.data?.url;
+  if (!authorizationUrl) {
+    return { data: result.data, error: new Error("لم يُرجع خادم المصادقة رابط متابعة Google. تحقق من إعداد OAuth في Neon.") };
+  }
+  window.location.assign(authorizationUrl);
+  return result;
 }
 
 export async function verifyNeonEmailOtp(email: string, token: string) {
