@@ -1,17 +1,19 @@
 name: Build APK and Windows EXE Release
 
 on:
+  push:
+    branches: [neon-only-migration]
   workflow_dispatch:
     inputs:
       source_ref:
         description: "Branch or commit to package"
         required: true
-        default: "neon-auth-data-api"
+        default: "neon-only-migration"
         type: string
       tag_name:
         description: "GitHub release tag"
         required: true
-        default: "v1.0.9-neon-rc.1"
+        default: "v1.1.0-neon.1"
         type: string
 
 permissions:
@@ -26,7 +28,7 @@ jobs:
       - name: Checkout release branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ inputs.source_ref || github.ref_name }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -50,6 +52,9 @@ jobs:
 
       - name: Build web assets
         run: pnpm exec vite build
+
+      - name: Initialize Capacitor Android project
+        run: pnpm exec cap init "Aleppo Center Cash" "com.mhamedshasho.aleppocentercash" --web-dir dist/public
 
       - name: Generate Android project
         run: pnpm exec cap add android
@@ -123,9 +128,9 @@ jobs:
       - name: Publish pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag_name }}
-          target_commitish: ${{ inputs.source_ref }}
-          name: "Aleppo Center Cash ${{ inputs.tag_name }}"
+          tag_name: ${{ inputs.tag_name || format('v1.1.0-neon.{0}', github.run_number) }}
+          target_commitish: ${{ inputs.source_ref || github.ref_name }}
+          name: "Aleppo Center Cash ${{ inputs.tag_name || format('v1.1.0-neon.{0}', github.run_number) }}"
           prerelease: true
           generate_release_notes: true
           files: release-assets/*
