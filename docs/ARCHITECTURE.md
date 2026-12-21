@@ -18,7 +18,7 @@ React + TypeScript
        +-- client-side polling for cross-device updates
 ```
 
-Neon is the active authentication and database provider. The application does not require a legacy database provider project, legacy database provider URL, legacy database provider API key, or legacy database provider Edge Function deployment.
+Neon is the active authentication and database provider. The application does not require Supabase, a Supabase URL, a Supabase API key, or Supabase Edge Functions.
 
 The browser is a synchronization client. PostgreSQL is the accounting source of truth. Accounting writes require an active internet connection.
 
@@ -46,7 +46,7 @@ This system is not E2EE. Neon database administrators and authorized backend ope
 
 ## Deployment
 
-Vercel builds the application from GitHub. Neon hosts authentication and PostgreSQL. Required public build-time settings are `VITE_NEON_DATABASE_URL` and `VITE_NEON_AUTH_URL`.
+The frontend is built with Vite. Web hosting is independent of the database provider and can be configured separately if a hosted web version is needed. Android and Windows desktop builds are produced from the same application source. Neon hosts authentication and PostgreSQL. Required public build-time settings are `VITE_NEON_DATABASE_URL` and `VITE_NEON_AUTH_URL`.
 
 Every production change should pass:
 
