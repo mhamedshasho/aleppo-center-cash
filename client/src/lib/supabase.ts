@@ -140,7 +140,12 @@ export async function signUpWithPassword(email: string, password: string) {
 }
 
 export async function verifyNeonEmailOtp(email: string, token: string) {
-  return neonAuthClient.emailOtp.verifyEmail({ email, otp: token });
+  const emailOtpClient = neonAuthClient as typeof neonAuthClient & {
+    emailOtp: {
+      verifyEmail: (input: { email: string; otp: string }) => Promise<{ data: unknown; error: unknown }>;
+    };
+  };
+  return emailOtpClient.emailOtp.verifyEmail({ email, otp: token });
 }
 
 export async function resendNeonEmailVerification(email: string) {
