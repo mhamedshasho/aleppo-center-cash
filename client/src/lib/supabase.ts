@@ -77,7 +77,7 @@ function createPollingChannel(_name: string): PollingChannel {
         }
 
         const previous = handler.previous;
-        for (const [id, value] of next) {
+        for (const [id, value] of Array.from(next.entries())) {
           const oldValue = previous.get(id);
           if (oldValue === undefined) {
             if (handler.filter.event === "*" || handler.filter.event === "INSERT") {
@@ -90,7 +90,7 @@ function createPollingChannel(_name: string): PollingChannel {
           }
         }
 
-        for (const [id] of previous) {
+        for (const id of Array.from(previous.keys())) {
           if (!next.has(id) && (handler.filter.event === "*" || handler.filter.event === "DELETE")) {
             handler.callback({ eventType: "DELETE", schema: "public", table: handler.filter.table, new: {}, old: { [handler.keyColumn]: id } });
           }
