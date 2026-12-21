@@ -11,6 +11,8 @@ import {
   isSupabaseConfigured,
   signInWithPassword,
   signUpWithPassword,
+  signInWithGoogle,
+  verifyNeonEmailOtp,
   supabase,
 } from "@/lib/supabase";
 
@@ -53,7 +55,7 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
   }
 
   if (normalized.includes("email not confirmed")) {
-    return "البريد غير مؤكّد بعد. افتح رسالة التأكيد من Supabase ثم جرّب تسجيل الدخول.";
+    return "البريد غير مؤكّد بعد. أدخل رمز التحقق المرسل من Neon إلى بريدك الإلكتروني.";
   }
 
   if (normalized.includes("password should be at least")) {
@@ -81,6 +83,8 @@ export default function CloudAuthGate() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [workspaceName, setWorkspaceName] = useState("Aleppo Center Cash");
@@ -363,10 +367,11 @@ export default function CloudAuthGate() {
         : await signUpWithPassword(cleanEmail, password);
       if (result.error) throw result.error;
       if (mode === "signup" && !result.data.session) {
+        setAwaitingEmailVerification(true);
         const cooldown = Date.now() + 60 * 1000;
         signupCooldownUntilMemory = cooldown;
         setSignupCooldownUntil(cooldown);
-        toast.success("تم إنشاء الحساب. افتح رسالة التأكيد مرة واحدة، وبعدها فوت.");
+        toast.success("تم إنشاء الحساب. أدخل رمز التحقق الذي أرسلناه إلى بريدك الإلكتروني.");
       } else {
         toast.success(mode === "login" ? "أهلا فيك" : "انعمل الحساب بنجاح");
       }
@@ -382,6 +387,39 @@ export default function CloudAuthGate() {
       }
       toast.error(getAuthErrorMessage(error, mode));
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitEmailVerification = async () => {
+    const cleanEmail = normalizeEmail(email);
+    const code = verificationCode.trim();
+    if (!isValidEmail(cleanEmail) || !/^\\d{6}$/.test(code)) {
+      toast.error("أدخل رمز التحقق المكوّن من ٦ أرقام.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await verifyNeonEmailOtp(cleanEmail, code);
+      if (result.error) throw result.error;
+      setAwaitingEmailVerification(false);
+      setVerificationCode("");
+      setSession(await getSupabaseSession());
+      toast.success("تم تأكيد البريد وتسجيل الدخول بنجاح.");
+    } catch (error) {
+      toast.error(getAuthErrorMessage(error, "signup"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitGoogleAuth = async () => {
+    setBusy(true);
+    try {
+      const { error } = await signInWithGoogle();
+      if (error) throw error;
+    } catch (error) {
+      toast.error(getAuthErrorMessage(error, "login"));
       setBusy(false);
     }
   };
@@ -699,13 +737,23 @@ export default function CloudAuthGate() {
         <div className="eyebrow">ALEPPO CENTER CASH <span>•</span> SHARED SPACE</div>
         <h1>حساباتكم،<br /><em>بنفس الصفحة.</em></h1>
         <p className="login-copy">دخول آمن لصاحب المحل وشريكه، مع نفس الحسابات وتحديثات مباشرة.</p>
-        <div className="auth-tabs"><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}><LogIn size={15} /> تسجيل الدخول</button><button className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}><UserPlus size={15} /> حساب جديد</button></div>
-        <label className="field-label" htmlFor="auth-email">البريد الإلكتروني</label>
-        <div className="key-input-wrap"><input id="auth-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" dir="ltr" autoComplete="email" /></div>
-        <label className="field-label" htmlFor="auth-password">كلمة المرور</label>
-        <div className="key-input-wrap password-input-wrap"><input id="auth-password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void submitAuth(); }} placeholder="٨ محارف أو أكتر" dir="ltr" autoComplete={mode === "login" ? "current-password" : "new-password"} /><button type="button" className="password-toggle" aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
-        <button className="primary-btn full" disabled={busy || (mode === "signup" && signupCooldownUntil > Date.now())} onClick={() => void submitAuth()}>{busy ? <Loader2 className="spin" size={17} /> : mode === "login" ? <LogIn size={17} /> : <UserPlus size={17} />}{mode === "login" ? "فوت على الحساب" : signupCooldownUntil > Date.now() ? `انتظر ${Math.ceil((signupCooldownUntil - Date.now()) / 1000)}ث` : "إنشاء حساب"}<ArrowLeft size={17} /></button>
-        <div className="privacy-note"><KeyRound size={16} /> TLS وحماية صلاحيات — مو E2EE</div>
+        {!awaitingEmailVerification ? <>
+          <div className="auth-tabs"><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}><LogIn size={15} /> تسجيل الدخول</button><button className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}><UserPlus size={15} /> حساب جديد</button></div>
+          <button type="button" className="secondary-btn full google-auth-btn" disabled={busy} onClick={() => void submitGoogleAuth()}><span className="google-auth-mark">G</span> المتابعة باستخدام Google</button>
+          <div className="login-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
+          <label className="field-label" htmlFor="auth-email">البريد الإلكتروني</label>
+          <div className="key-input-wrap"><input id="auth-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" dir="ltr" autoComplete="email" /></div>
+          <label className="field-label" htmlFor="auth-password">كلمة المرور</label>
+          <div className="key-input-wrap password-input-wrap"><input id="auth-password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void submitAuth(); }} placeholder="٨ محارف أو أكتر" dir="ltr" autoComplete={mode === "login" ? "current-password" : "new-password"} /><button type="button" className="password-toggle" aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
+          <button className="primary-btn full" disabled={busy || (mode === "signup" && signupCooldownUntil > Date.now())} onClick={() => void submitAuth()}>{busy ? <Loader2 className="spin" size={17} /> : mode === "login" ? <LogIn size={17} /> : <UserPlus size={17} />}{mode === "login" ? "فوت على الحساب" : signupCooldownUntil > Date.now() ? `انتظر ${Math.ceil((signupCooldownUntil - Date.now()) / 1000)}ث` : "إنشاء حساب"}<ArrowLeft size={17} /></button>
+        </> : <>
+          <p className="login-copy">أرسلنا رمز تحقق إلى <strong dir="ltr">{email}</strong>. أدخله لإكمال إنشاء حسابك على Neon.</p>
+          <label className="field-label" htmlFor="auth-otp">رمز التحقق</label>
+          <div className="key-input-wrap"><input id="auth-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} onKeyDown={(event) => { if (event.key === "Enter") void submitEmailVerification(); }} placeholder="000000" dir="ltr" /></div>
+          <button className="primary-btn full" disabled={busy || verificationCode.length !== 6} onClick={() => void submitEmailVerification()}>{busy ? <Loader2 className="spin" size={17} /> : <KeyRound size={17} />} تأكيد البريد الإلكتروني <ArrowLeft size={17} /></button>
+          <button className="text-btn auth-signout" disabled={busy} onClick={() => { setAwaitingEmailVerification(false); setVerificationCode(""); }}>العودة لتسجيل الدخول</button>
+        </>}
+        <div className="privacy-note"><KeyRound size={16} /> مصادقة Neon وحماية صلاحيات قاعدة البيانات</div>
       </section>
       <footer className="login-footer">Aleppo Center Cash <span>© 2026</span></footer>
     </main>
