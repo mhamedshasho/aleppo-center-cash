@@ -1,7 +1,7 @@
 const { app, BrowserWindow, shell } = require("electron");
 const path = require("node:path");
 
-const REMOTE_APP_URL = "https://aleppo-center-cash.pages.dev/";
+const REMOTE_APP_URL = "https://mhamedshasho.github.io/aleppo-center-cash/";
 
 let mainWindow = null;
 
