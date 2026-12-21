@@ -49,7 +49,7 @@ import { jsPDF } from "jspdf";
 import { authenticateKey, hasAuthSession } from "@/lib/auth";
 import WorkspaceAccessSettings from "@/components/WorkspaceAccessSettings";
 import { validatePaymentDraft } from "@/lib/validation";
-import { neonClient } from "@/lib/supabase";
+import { neonClient } from "@/lib/neonClient";
 import { deleteAccountFromCloud, deletePaymentFromCloud, deleteWorkspaceFromCloud, pullCloudAccounts, pushLocalAccounts, resetWorkspaceData, subscribeToWorkspace, verifyWorkspaceAccess, SyncConflictError, WorkspaceUnavailableError } from "@/lib/neonClientSync";
 import { createCloudBackup, createEncryptedRestorationFile, restoreCloudBackup, restoreEncryptedRestorationFile, setCloudRestorePassword } from "@/lib/backup";
 import ActivityView from "@/pages/Activity";
