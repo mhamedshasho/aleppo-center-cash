@@ -1,5 +1,5 @@
 import type { LocalAccount, LocalPayment } from "./localStore";
-import { supabase } from "./supabase";
+import { neonClient } from "./supabase";
 
 export class WorkspaceUnavailableError extends Error {
   constructor(message = "مساحة العمل لم تعد موجودة أو لم تعد متاحة لهذا الحساب") {
@@ -88,9 +88,9 @@ function normalizeLocalRemoteIds(accounts: LocalAccount[]) {
 }
 
 export async function verifyWorkspaceAccess(workspaceId: string, userId: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
 
-  const { data: workspace, error: workspaceError } = await supabase
+  const { data: workspace, error: workspaceError } = await neonClient
     .from("workspaces")
     .select("id")
     .eq("id", workspaceId)
@@ -99,7 +99,7 @@ export async function verifyWorkspaceAccess(workspaceId: string, userId: string)
   if (workspaceError) throw workspaceError;
   if (!workspace) throw new WorkspaceUnavailableError();
 
-  const { data: membership, error: membershipError } = await supabase
+  const { data: membership, error: membershipError } = await neonClient
     .from("workspace_members")
     .select("workspace_id")
     .eq("workspace_id", workspaceId)
@@ -114,10 +114,10 @@ export async function verifyWorkspaceAccess(workspaceId: string, userId: string)
 }
 
 export async function pullCloudAccounts(workspaceId: string): Promise<LocalAccount[]> {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
   const [accountsResult, paymentsResult] = await Promise.all([
-    supabase.from("accounts").select("id, workspace_id, name, owner_name, accent, version").eq("workspace_id", workspaceId).or("is_archived.eq.false,is_archived.is.null").order("updated_at", { ascending: false }),
-    supabase.from("payments").select("id, account_id, name, amount_minor, currency, payment_type, occurred_on, version").eq("workspace_id", workspaceId).order("occurred_on", { ascending: false }),
+    neonClient.from("accounts").select("id, workspace_id, name, owner_name, accent, version").eq("workspace_id", workspaceId).or("is_archived.eq.false,is_archived.is.null").order("updated_at", { ascending: false }),
+    neonClient.from("payments").select("id, account_id, name, amount_minor, currency, payment_type, occurred_on, version").eq("workspace_id", workspaceId).order("occurred_on", { ascending: false }),
   ]);
   if (accountsResult.error) {
     console.error("[AleppoCenterCash] pull accounts failed", accountsResult.error);
@@ -154,7 +154,7 @@ async function pushAccount(
   account: LocalAccount,
   existing?: CloudAccount,
 ) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
   let remoteId = account.remoteId ?? makeRemoteId();
   const payload = {
     workspace_id: workspaceId,
@@ -171,7 +171,7 @@ async function pushAccount(
   };
 
   if (!account.remoteId) {
-    const { data, error } = await supabase
+    const { data, error } = await neonClient
       .from("accounts")
       .insert({ id: remoteId, ...payload })
       .select("id, version")
@@ -179,7 +179,7 @@ async function pushAccount(
     if (error) {
       console.error("[AleppoCenterCash] account insert failed", error);
       if (error.code === "23505") {
-        const { data: raced, error: raceError } = await supabase
+        const { data: raced, error: raceError } = await neonClient
           .from("accounts")
           .select("id, workspace_id, version")
           .eq("id", remoteId)
@@ -200,7 +200,7 @@ async function pushAccount(
   if (account.version === 0) {
     if (!existing) {
       for (let attempt = 0; attempt < 3; attempt += 1) {
-        const { data, error } = await supabase
+        const { data, error } = await neonClient
           .from("accounts")
           .insert({ id: remoteId, ...payload })
           .select("id, version")
@@ -214,7 +214,7 @@ async function pushAccount(
 
         if (error.code !== "23505") throw error;
 
-        const { data: collided, error: collisionError } = await supabase
+        const { data: collided, error: collisionError } = await neonClient
           .from("accounts")
           .select("id, workspace_id, name, owner_name, accent, version")
           .eq("id", remoteId)
@@ -251,7 +251,7 @@ async function pushAccount(
   if (unchanged) return { remoteId: existing.id, version: existing.version };
 
   const expectedVersion = account.version ?? 1;
-  const { data, error } = await supabase
+  const { data, error } = await neonClient
     .from("accounts")
     .update(updatePayload)
     .eq("id", remoteId)
@@ -273,7 +273,7 @@ async function pushPayment(
   payment: LocalPayment,
   existing?: CloudPayment,
 ) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
   let remoteId = payment.remoteId ?? makeRemoteId();
   const payload = {
     workspace_id: workspaceId,
@@ -296,7 +296,7 @@ async function pushPayment(
   };
 
   if (!payment.remoteId) {
-    const { data, error } = await supabase
+    const { data, error } = await neonClient
       .from("payments")
       .insert({ id: remoteId, ...payload })
       .select("id, version")
@@ -304,7 +304,7 @@ async function pushPayment(
     if (error) {
       console.error("[AleppoCenterCash] payment insert failed", error);
       if (error.code === "23505") {
-        const { data: raced, error: raceError } = await supabase
+        const { data: raced, error: raceError } = await neonClient
           .from("payments")
           .select("id, workspace_id, version")
           .eq("id", remoteId)
@@ -323,7 +323,7 @@ async function pushPayment(
   if (payment.version === 0) {
     if (!existing) {
       for (let attempt = 0; attempt < 3; attempt += 1) {
-        const { data, error } = await supabase
+        const { data, error } = await neonClient
           .from("payments")
           .insert({ id: remoteId, ...payload })
           .select("id, version")
@@ -337,7 +337,7 @@ async function pushPayment(
 
         if (error.code !== "23505") throw error;
 
-        const { data: collided, error: collisionError } = await supabase
+        const { data: collided, error: collisionError } = await neonClient
           .from("payments")
           .select("id, workspace_id, account_id, name, amount_minor, currency, payment_type, occurred_on, version")
           .eq("id", remoteId)
@@ -378,7 +378,7 @@ async function pushPayment(
   if (unchanged) return { remoteId: existing.id, version: existing.version };
 
   const expectedVersion = payment.version ?? 1;
-  const { data, error } = await supabase
+  const { data, error } = await neonClient
     .from("payments")
     .update(updatePayload)
     .eq("id", remoteId)
@@ -400,8 +400,8 @@ export async function pushLocalAccounts(
   deletedAccountIds: { id: string; version?: number }[] = [],
   deletedPaymentIds: { id: string; version?: number }[] = [],
 ) {
-  const client = supabase;
-  if (!client) throw new Error("Supabase غير مهيأ بعد");
+  const client = neonClient;
+  if (!client) throw new Error("Neon غير مهيأ بعد");
 
   for (const deletion of deletedPaymentIds) {
     console.info("[AleppoCenterCash] deleting payment through owner RPC", deletion);
@@ -517,9 +517,9 @@ export async function pushLocalAccounts(
   });
 }
 export async function deleteAccountFromCloud(workspaceId: string, accountId: string, _expectedVersion?: number) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
 
-  const { error } = await supabase.rpc("delete_workspace_account", {
+  const { error } = await neonClient.rpc("delete_workspace_account", {
     target_workspace: workspaceId,
     target_account: accountId,
   });
@@ -529,9 +529,9 @@ export async function deleteAccountFromCloud(workspaceId: string, accountId: str
 }
 
 export async function deletePaymentFromCloud(workspaceId: string, paymentId: string, _expectedVersion?: number) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
 
-  const { error } = await supabase.rpc("delete_workspace_payment", {
+  const { error } = await neonClient.rpc("delete_workspace_payment", {
     target_workspace: workspaceId,
     target_payment: paymentId,
   });
@@ -541,15 +541,15 @@ export async function deletePaymentFromCloud(workspaceId: string, paymentId: str
 }
 
 export async function resetWorkspaceData(workspaceId: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
 
-  const paymentsResult = await supabase.from("payments").delete().eq("workspace_id", workspaceId).select("id");
+  const paymentsResult = await neonClient.from("payments").delete().eq("workspace_id", workspaceId).select("id");
   if (paymentsResult.error) throw paymentsResult.error;
 
-  const accountsResult = await supabase.from("accounts").delete().eq("workspace_id", workspaceId).select("id");
+  const accountsResult = await neonClient.from("accounts").delete().eq("workspace_id", workspaceId).select("id");
   if (accountsResult.error) throw accountsResult.error;
 
-  const remaining = await supabase.from("accounts").select("id").eq("workspace_id", workspaceId);
+  const remaining = await neonClient.from("accounts").select("id").eq("workspace_id", workspaceId);
   if (remaining.error) throw remaining.error;
   if ((remaining.data ?? []).length > 0) {
     throw new SyncConflictError("لم يتم حذف كل حسابات مساحة العمل. تأكد أنك المالك.");
@@ -562,12 +562,12 @@ export async function resetWorkspaceData(workspaceId: string) {
 }
 
 export async function deleteWorkspaceFromCloud(workspaceId: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
 
-  const { error } = await supabase.rpc("delete_my_workspace", { target_workspace: workspaceId });
+  const { error } = await neonClient.rpc("delete_my_workspace", { target_workspace: workspaceId });
   if (error) throw error;
 
-  const { data, error: verifyError } = await supabase
+  const { data, error: verifyError } = await neonClient
     .from("workspaces")
     .select("id")
     .eq("id", workspaceId)
@@ -578,11 +578,11 @@ export async function deleteWorkspaceFromCloud(workspaceId: string) {
 }
 
 export function subscribeToWorkspace(workspaceId: string, onChange: () => void) {
-  if (!supabase) return () => undefined;
-  const channel = supabase
+  if (!neonClient) return () => undefined;
+  const channel = neonClient
     .channel(`workspace-sync-${workspaceId}`)
     .on("postgres_changes", { event: "*", schema: "public", table: "accounts", filter: `workspace_id=eq.${workspaceId}` }, onChange)
     .on("postgres_changes", { event: "*", schema: "public", table: "payments", filter: `workspace_id=eq.${workspaceId}` }, onChange)
     .subscribe();
-  return () => { void supabase?.removeChannel(channel); };
+  return () => { void neonClient?.removeChannel(channel); };
 }
