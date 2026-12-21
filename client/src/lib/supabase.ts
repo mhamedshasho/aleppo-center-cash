@@ -35,6 +35,7 @@ function createPollingChannel(_name: string): PollingChannel {
     filter: RealtimeFilter;
     callback: ChangeHandler;
     previous: Map<string, string> | null;
+    keyColumn: "id" | "workspace_id";
   }> = [];
   let timer: ReturnType<typeof setInterval> | null = null;
   let stopped = false;
@@ -62,6 +63,7 @@ function createPollingChannel(_name: string): PollingChannel {
           const primaryKey = rawRow.id !== undefined ? "id" : "workspace_id";
           const id = String(rawRow[primaryKey] ?? "");
           if (!id) continue;
+          handler.keyColumn = primaryKey;
           next.set(id, { serialized: JSON.stringify(rawRow), row: rawRow });
         }
 
@@ -86,7 +88,7 @@ function createPollingChannel(_name: string): PollingChannel {
 
         for (const [id] of previous) {
           if (!next.has(id) && (handler.filter.event === "*" || handler.filter.event === "DELETE")) {
-            handler.callback({ eventType: "DELETE", schema: "public", table: handler.filter.table, new: {}, old: { [value.row.workspace_id !== undefined ? "workspace_id" : "id"]: id } });
+            handler.callback({ eventType: "DELETE", schema: "public", table: handler.filter.table, new: {}, old: { [handler.keyColumn]: id } });
           }
         }
 
@@ -99,7 +101,7 @@ function createPollingChannel(_name: string): PollingChannel {
 
   const channel: PollingChannel = {
     on(event, filter, callback) {
-      if (event === "postgres_changes") handlers.push({ filter, callback, previous: null });
+      if (event === "postgres_changes") handlers.push({ filter, callback, previous: null, keyColumn: "id" });
       return channel;
     },
     subscribe() {
