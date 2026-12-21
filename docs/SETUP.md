@@ -2,57 +2,40 @@
 
 ## Requirements
 
-- Node.js 22 or compatible LTS
-- pnpm 10
-- A Supabase project on the Free plan
-- A private repository checkout
+- Node.js
+- pnpm 10.x
+- Access to the configured Neon project
 
 ## Environment
 
-```bash
-cp .env.example .env.local
+Create `.env.local` from `.env.example` and set:
+
+```env
+VITE_NEON_DATABASE_URL=https://YOUR_NEON_DATA_API_ENDPOINT/neondb
+VITE_NEON_AUTH_URL=https://YOUR_NEON_AUTH_ENDPOINT/neondb/auth
 ```
 
-Fill in:
+These are public client endpoints, not database owner credentials. Never place a database password, owner connection string, private API key, or service secret in a Vite variable.
 
-```text
-VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
-```
+## Neon project
 
-Only the publishable key belongs in the browser. Never put the database password, JWT secret, `service_role`, or `sb_secret_` key in `.env.local` committed to Git.
+The production Neon project is provisioned separately. Neon Auth must allow email/password sign-up and email verification, and its trusted origins must include each deployed application origin. The database must have the application's workspace/account/payment schema, RLS policies, and required RPC functions.
 
-## Database
+The files under `neon/migrations/` are incremental hardening migrations. They are not a replacement for the existing production schema. Review and apply them only to the intended Neon branch.
 
-Open **Supabase Dashboard → SQL Editor**, paste the contents of [`supabase/migrations/001_initial_schema.sql`](../supabase/migrations/001_initial_schema.sql), and run it once. The migration is designed to be rerunnable for functions, policies, indexes, and the enum guard.
-
-## Owner
-
-1. Open the app and choose **حساب جديد**.
-2. Register with the Owner email and a strong password.
-3. If email confirmation is enabled, confirm the email first.
-4. Create the workspace.
-5. Copy the Workspace ID from the sidebar.
-
-## Member
-
-1. Open the app on the partner device.
-2. Create a separate Auth account.
-3. Paste the Workspace ID.
-4. Choose **انضم لمساحة موجودة**.
-
-Do not share one email/password between the two people. The audit log needs separate identities.
-
-## Local checks
+## Local development
 
 ```bash
+pnpm install
 pnpm check
 pnpm build
+pnpm dev
 ```
 
-## Troubleshooting
+## Email verification
 
-- **Workspace not found:** verify the full Workspace ID and ensure the SQL migration ran.
-- **Workspace full:** the simplified beta permits only Owner + one Member.
-- **Email not arriving:** check Supabase Auth email settings; the built-in sender has rate limits.
-- **RLS error:** verify that the current user has an active row in `workspace_members`; never bypass RLS with a secret key in the browser.
+New accounts must verify their email using the one-time code sent by Neon Auth. The app includes a verification-code form and a resend-code action. Check the Neon Auth email configuration and trusted origins if delivery or verification fails.
+
+## Data safety
+
+Do not delete or recreate the production Neon project to troubleshoot authentication. Do not run destructive migrations against production. Export and test restoration before any schema change.

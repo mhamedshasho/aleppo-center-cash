@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Grid3X3, KeyRound, LockKeyhole, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/lib/supabase";
+import { neonClient } from "@/lib/neonClient";
 import { WorkspaceLockInput, validateWorkspaceCredential, type WorkspaceLockType } from "@/components/WorkspaceLockInput";
 
 type WorkspaceLockConfig = {
@@ -41,14 +41,14 @@ export default function WorkspaceAccessSettings({ workspaceId, workspaceRole }: 
   const isOwner = workspaceRole === "owner";
 
   useEffect(() => {
-    if (!supabase || !workspaceId) {
+    if (!neonClient || !workspaceId) {
       setLoading(false);
       return;
     }
 
     let active = true;
     const load = async () => {
-      const { data, error } = await supabase!.rpc("get_workspace_lock_config", { target_workspace: workspaceId });
+      const { data, error } = await neonClient!.rpc("get_workspace_lock_config", { target_workspace: workspaceId });
       if (!active) return;
       if (error) {
         console.error("[AleppoCenterCash] workspace lock config load failed", error);
@@ -64,7 +64,7 @@ export default function WorkspaceAccessSettings({ workspaceId, workspaceRole }: 
 
     void load();
 
-    const channel = supabase
+    const channel = neonClient
       .channel("workspace-lock-settings-" + workspaceId)
       .on("postgres_changes", {
         event: "*",
@@ -95,12 +95,12 @@ export default function WorkspaceAccessSettings({ workspaceId, workspaceRole }: 
 
     return () => {
       active = false;
-      void supabase?.removeChannel(channel);
+      void neonClient?.removeChannel(channel);
     };
   }, [workspaceId]);
 
   const save = async () => {
-    if (!supabase || !workspaceId || !isOwner || busy) return;
+    if (!neonClient || !workspaceId || !isOwner || busy) return;
     const validation = validateWorkspaceCredential(targetType, newCredential);
     if (validation) {
       toast.error(validation);
@@ -117,7 +117,7 @@ export default function WorkspaceAccessSettings({ workspaceId, workspaceRole }: 
 
     setBusy(true);
     try {
-      const { data, error } = await supabase.rpc("set_workspace_lock", {
+      const { data, error } = await neonClient.rpc("set_workspace_lock", {
         target_workspace: workspaceId,
         new_lock_type: targetType,
         new_credential: newCredential,
@@ -155,7 +155,7 @@ export default function WorkspaceAccessSettings({ workspaceId, workspaceRole }: 
   };
 
   const removeLock = async () => {
-    if (!supabase || !workspaceId || !isOwner || busy || !config.configured) return;
+    if (!neonClient || !workspaceId || !isOwner || busy || !config.configured) return;
     if (!currentCredential) {
       toast.error("أدخل القفل الحالي أولاً لإثبات صلاحيتك على إزالته.");
       return;
@@ -164,7 +164,7 @@ export default function WorkspaceAccessSettings({ workspaceId, workspaceRole }: 
 
     setBusy(true);
     try {
-      const { data, error } = await supabase.rpc("remove_workspace_lock", {
+      const { data, error } = await neonClient.rpc("remove_workspace_lock", {
         target_workspace: workspaceId,
         current_credential: currentCredential,
       });

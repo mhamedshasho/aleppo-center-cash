@@ -9,7 +9,7 @@
 
 نعم، يمكن تشغيل E2EE على Free tier. التشفير وفك التشفير يحدثان داخل أجهزة الشركاء، بينما يخزن السيرفر ciphertext ومفاتيح عامة وبيانات تشغيلية محدودة. لذلك لا يحتاج E2EE إلى خطة مدفوعة بحد ذاته.
 
-لكن Free tier لا يحل مشكلة الاسترداد أو النسخ الاحتياطي. إذا فُقدت مفاتيح جميع الأجهزة، فلن يستطيع Supabase قراءة البيانات أو استعادتها. كما أن المشروع المجاني قد يتوقف بعد قلة النشاط، ولا يوفر نسخاً احتياطية تلقائية مناسبة لسجل نقدي دائم.
+لكن Free tier لا يحل مشكلة الاسترداد أو النسخ الاحتياطي. إذا فُقدت مفاتيح جميع الأجهزة، فلن يستطيع Neon قراءة البيانات أو استعادتها. كما أن المشروع المجاني قد يتوقف بعد قلة النشاط، ولا يوفر نسخاً احتياطية تلقائية مناسبة لسجل نقدي دائم.
 
 **التوصية:** اختيار **A — E2EE كامل مع Recovery 2-of-3**، لكن بنطاق MVP واضح ومراجعة أمنية قبل وصفه بأنه جاهز إنتاجياً. هذا هو الخيار الأأمن عملياً لأنه يحمي من قراءة السيرفر ويقلل خطر فقدان البيانات. وهو ليس Zero-Knowledge مطلقاً ضد أمناء الاسترداد؛ أمناء الاسترداد يصبحون جزءاً من نموذج الثقة.
 
@@ -193,9 +193,9 @@ E2EE يحمي محتوى السجل من قراءة السيرفر، لكنه ل
 
 ## References
 
-[1]: https://supabase.com/pricing "Supabase Pricing"
-[2]: https://supabase.com/docs/guides/platform/free-project-pausing "Supabase Free Project Pausing"
-[3]: https://supabase.com/docs/guides/database/postgres/row-level-security "Supabase Row Level Security"
+[1]: https://neon.com/pricing "Neon Pricing"
+[2]: https://neon.com/docs/guides/platform/free-project-pausing "Neon Free Project Pausing"
+[3]: https://neon.com/docs/guides/database/postgres/row-level-security "Neon Row Level Security"
 [4]: https://www.w3.org/TR/webauthn-3/ "Web Authentication API Level 3"
 [5]: https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html "OWASP Key Management Cheat Sheet"
 [6]: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html "OWASP Authentication Cheat Sheet"

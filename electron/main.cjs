@@ -1,4 +1,5 @@
 const { app, BrowserWindow, shell } = require("electron");
+const path = require("node:path");
 
 const REMOTE_APP_URL = "https://aleppo-center-cash.vercel.app/";
 
@@ -35,6 +36,7 @@ async function createWindow() {
     minWidth: 980,
     minHeight: 680,
     backgroundColor: "#0b1715",
+    icon: path.join(__dirname, "../build/icon.ico"),
     autoHideMenuBar: true,
     show: false,
     webPreferences: {

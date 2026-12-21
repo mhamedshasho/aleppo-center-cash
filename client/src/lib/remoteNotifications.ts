@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { neonClient } from "@/lib/neonClient";
 
 type RemoteNotification = {
   workspaceId: string;
@@ -9,9 +9,9 @@ type RemoteNotification = {
 };
 
 export async function sendRemoteNotification(notification: RemoteNotification) {
-  if (!supabase) return false;
+  if (!neonClient) return false;
 
-  const { error } = await supabase.functions.invoke("push-notification", {
+  const { error } = await neonClient.functions.invoke("push-notification", {
     body: {
       workspace_id: notification.workspaceId,
       action: notification.action,

@@ -49,8 +49,8 @@ import { jsPDF } from "jspdf";
 import { authenticateKey, hasAuthSession } from "@/lib/auth";
 import WorkspaceAccessSettings from "@/components/WorkspaceAccessSettings";
 import { validatePaymentDraft } from "@/lib/validation";
-import { supabase } from "@/lib/supabase";
-import { deleteAccountFromCloud, deletePaymentFromCloud, deleteWorkspaceFromCloud, pullCloudAccounts, pushLocalAccounts, resetWorkspaceData, subscribeToWorkspace, verifyWorkspaceAccess, SyncConflictError, WorkspaceUnavailableError } from "@/lib/supabaseSync";
+import { neonClient, signOutNeon, refreshNeonSession } from "@/lib/neonClient";
+import { deleteAccountFromCloud, deletePaymentFromCloud, deleteWorkspaceFromCloud, pullCloudAccounts, pushLocalAccounts, resetWorkspaceData, subscribeToWorkspace, verifyWorkspaceAccess, SyncConflictError, WorkspaceUnavailableError } from "@/lib/neonClientSync";
 import { createCloudBackup, createEncryptedRestorationFile, restoreCloudBackup, restoreEncryptedRestorationFile, setCloudRestorePassword } from "@/lib/backup";
 import ActivityView from "@/pages/Activity";
 import InvoiceMaker from "@/pages/InvoiceMaker";
@@ -349,7 +349,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   const unreadNotificationCount = notifications.filter((notification) => !notification.read).length;
 
   useEffect(() => {
-    const client = supabase;
+    const client = neonClient;
     if (!cloudWorkspace?.id || !client) return;
     localStorage.setItem("aleppo-shared-workspace-id", cloudWorkspace.id);
     window.dispatchEvent(new Event("aleppo-workspace-context"));
@@ -376,18 +376,18 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   }, [cloudWorkspace?.id]);
 
   const saveSharedInvoiceLogo = async (logo: string) => {
-    const client = supabase;
+    const client = neonClient;
     if (!cloudWorkspace?.id) return;
-    if (!client) throw new Error("Supabase غير مهيأ بعد");
+    if (!client) throw new Error("Neon غير مهيأ بعد");
     const { error } = await client.from("workspace_settings").upsert({ workspace_id: cloudWorkspace.id, invoice_logo_data: logo }, { onConflict: "workspace_id" });
     if (error) { toast.error("تعذر حفظ شعار الفواتير على الخادم"); throw error; }
     setSharedInvoiceLogo(logo);
   };
 
   const saveLogoCircleColor = async (color: string) => {
-    const client = supabase;
+    const client = neonClient;
     if (!cloudWorkspace?.id) throw new Error("لا توجد مساحة عمل متصلة");
-    if (!client) throw new Error("Supabase غير مهيأ بعد");
+    if (!client) throw new Error("Neon غير مهيأ بعد");
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error("لون غير صالح");
     const previousColor = logoCircleColor;
     setLogoCircleColor(color);
@@ -395,16 +395,16 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
     if (error) {
       setLogoCircleColor(previousColor);
       console.error("[AleppoCenterCash] logo circle color save failed", error);
-      toast.error("تعذر حفظ لون خلفية شعار الفاتورة في Supabase");
+      toast.error("تعذر حفظ لون خلفية شعار الفاتورة في Neon");
       throw error;
     }
-    toast.success("تم حفظ لون خلفية شعار الفاتورة في Supabase");
+    toast.success("تم حفظ لون خلفية شعار الفاتورة في Neon");
   };
 
   const saveInvoiceTheme = async (nextTheme: InvoiceTheme) => {
-    const client = supabase;
+    const client = neonClient;
     if (!cloudWorkspace?.id) throw new Error("لا توجد مساحة عمل متصلة");
-    if (!client) throw new Error("Supabase غير مهيأ بعد");
+    if (!client) throw new Error("Neon غير مهيأ بعد");
     if (!isInvoiceTheme(nextTheme)) throw new Error("تصميم فاتورة غير صالح");
     const previousTheme = invoiceTheme;
     setInvoiceTheme(nextTheme);
@@ -412,7 +412,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
     if (error) {
       setInvoiceTheme(previousTheme);
       console.error("[AleppoCenterCash] invoice theme save failed", error);
-      toast.error("تعذر حفظ تصميم الفاتورة في Supabase");
+      toast.error("تعذر حفظ تصميم الفاتورة في Neon");
       throw error;
     }
     toast.success("تم حفظ تصميم الفاتورة");
@@ -642,7 +642,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
                 ? "السجل موجود مسبقاً — أعد المحاولة مرة ثانية"
                 : errorMessage === "sync_busy"
                   ? "المزامنة ما زالت جارية — انتظر لحظة وجرب مرة ثانية"
-                  : "تعذر الاتصال بـ Supabase. لم يتم حفظ التعديل.",
+                  : "تعذر الاتصال بـ Neon. لم يتم حفظ التعديل.",
           );
           throw error;
         }
@@ -707,8 +707,8 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
         if (!active) return;
         if (error instanceof WorkspaceUnavailableError) {
           await clearAllLocalData().catch(() => undefined);
-          const { supabase } = await import("@/lib/supabase");
-          await supabase?.auth.signOut().catch(() => undefined);
+          const { neonClient } = await import("@/lib/neonClient");
+          await signOutNeon().catch(() => undefined);
           toast.error("مساحة العمل لم تعد موجودة. رجعناك لصفحة الدخول.");
           window.location.replace("/");
         }
@@ -735,14 +735,14 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   }, [cloudWorkspace?.id, cloudUser?.id]);
 
   useEffect(() => {
-    if (!cloudWorkspace?.id || !cloudUser?.id || !supabase) {
+    if (!cloudWorkspace?.id || !cloudUser?.id || !neonClient) {
       setNotifications([]);
       setShowNotifications(false);
       return;
     }
 
     let active = true;
-    const client = supabase;
+    const client = neonClient;
     setNotifications([]);
 
     const loadNotifications = async () => {
@@ -761,7 +761,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
 
     void loadNotifications();
 
-    const channel = supabase
+    const channel = neonClient
       .channel("notifications-" + cloudWorkspace.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "audit_log", filter: "workspace_id=eq." + cloudWorkspace.id }, (payload) => {
         const entry = payload.new as AuditNotificationRow;
@@ -789,7 +789,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
 
     return () => {
       active = false;
-      void supabase?.removeChannel(channel);
+      void neonClient?.removeChannel(channel);
     };
   }, [cloudWorkspace?.id, cloudUser?.id]);
 
@@ -882,9 +882,9 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
     entityId?: string | null,
   ) => {
     pushClientNotification(action, entity, label);
-    if (!supabase || !cloudWorkspace || !cloudUser) return;
+    if (!neonClient || !cloudWorkspace || !cloudUser) return;
 
-    // Account/payment rows are audited by Supabase triggers. Inserting another
+    // Account/payment rows are audited by Neon triggers. Inserting another
     // audit_log row here produced two reports for one mutation.
     if (entity === "account" || entity === "payment") {
       void sendRemoteNotification({
@@ -899,7 +899,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
 
     // Backup import/export does not have a database row trigger, so it remains
     // explicitly recorded by the client.
-    const { error } = await supabase.from("audit_log").insert({
+    const { error } = await neonClient.from("audit_log").insert({
       workspace_id: cloudWorkspace.id,
       user_id: cloudUser.id,
       actor_email: cloudUser.email ?? null,
@@ -943,8 +943,8 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
     try {
       await deleteWorkspaceFromCloud(cloudWorkspace.id);
       await clearAllLocalData().catch(() => undefined);
-      const { supabase } = await import("@/lib/supabase");
-      await supabase?.auth.refreshSession();
+      const { neonClient } = await import("@/lib/neonClient");
+      await refreshNeonSession();
       toast.success("انحذفت مساحة العمل نهائياً");
       window.location.replace("/");
     } catch (error) {
@@ -955,16 +955,16 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   const deleteAccountData = async () => {
     if (!window.confirm("متأكد؟ رح ينحذف حسابك نهائياً. إذا كنت مالكاً لمساحة، رح تنحذف المساحة وكل حساباتها ودفعاتها أيضاً.")) return;
     try {
-      const { supabase } = await import("@/lib/supabase");
-      if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+      const { neonClient } = await import("@/lib/neonClient");
+      if (!neonClient) throw new Error("Neon غير مهيأ بعد");
 
       // Server is authoritative: delete the authenticated account/workspace
       // first. Only clear the browser after the RPC succeeds.
-      const { error } = await supabase.rpc("delete_my_account");
+      const { error } = await neonClient.rpc("delete_my_account");
       if (error) throw error;
 
       await clearAllLocalData();
-      await supabase.auth.signOut().catch(() => undefined);
+      await signOutNeon().catch(() => undefined);
       window.location.replace("/");
     } catch (error) {
       console.error("[AleppoCenterCash] account deletion failed", error);
@@ -1102,9 +1102,9 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   };
 
   const handleLogout = async () => {
-    const { supabase } = await import("@/lib/supabase");
-    if (supabase) {
-      await supabase.auth.signOut();
+    const { neonClient } = await import("@/lib/neonClient");
+    if (neonClient) {
+      await signOutNeon();
     }
     window.location.reload();
   };
@@ -1150,8 +1150,8 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
     } catch (error) {
       if (error instanceof WorkspaceUnavailableError) {
         await clearAllLocalData().catch(() => undefined);
-        const { supabase } = await import("@/lib/supabase");
-        await supabase?.auth.signOut().catch(() => undefined);
+        const { neonClient } = await import("@/lib/neonClient");
+        await signOutNeon().catch(() => undefined);
         toast.error("مساحة العمل لم تعد موجودة. رجعناك لصفحة الدخول.");
         window.location.replace("/");
         throw error;
@@ -1395,7 +1395,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       const payments = account.payments.filter((payment) => payment.currency === currency);
       const credit = payments.filter((payment) => payment.type === "credit").reduce((sum, payment) => sum + payment.amount, 0);
       const debit = payments.filter((payment) => payment.type === "debit").reduce((sum, payment) => sum + payment.amount, 0);
-      return { currency, credit, debit, balance: debit - credit };
+      return { currency, credit, debit, balance: credit - debit };
     });
     const canvas = document.createElement("canvas");
     canvas.width = 1200; canvas.height = 1180;
@@ -1442,7 +1442,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       const payments = account.payments.filter((payment) => payment.currency === currency);
       const credit = payments.filter((payment) => payment.type === "credit").reduce((sum, payment) => sum + payment.amount, 0);
       const debit = payments.filter((payment) => payment.type === "debit").reduce((sum, payment) => sum + payment.amount, 0);
-      return { currency, credit, debit, balance: debit - credit };
+      return { currency, credit, debit, balance: credit - debit };
     });
     const rows = recentPayments.map((payment) => `
       <tr>
@@ -1562,7 +1562,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
           {navItems.map(({ id, label, icon: Icon }) => <button key={id} className={view === id || (id === "accounts" && view === "account") ? "active" : ""} onClick={() => { setView(id); setShowMobileNav(false); }}><Icon size={18} /><span>{label}</span>{id === "accounts" && <b>{accounts.length}</b>}</button>)}
         </nav>
         <div className="sidebar-spacer" />
-        <div className="local-card"><div className="local-card-icon"><ShieldCheck size={17} /></div><div><strong>سحابي وآمن</strong><span>البيانات محفوظة في Supabase</span></div><Check size={16} className="check-icon" /></div>
+        <div className="local-card"><div className="local-card-icon"><ShieldCheck size={17} /></div><div><strong>سحابي وآمن</strong><span>البيانات محفوظة في Neon</span></div><Check size={16} className="check-icon" /></div>
         <div className="profile-menu-wrapper">
           <button className="sidebar-profile" onClick={() => setShowProfileMenu((current) => !current)} aria-expanded={showProfileMenu} aria-haspopup="menu">
             <div className="profile-avatar">{cloudUser?.email?.[0]?.toUpperCase() ?? "م"}</div>
@@ -1623,7 +1623,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setShowMobileNav(true)} aria-label="فتح القائمة"><Menu size={21} /></button>
           <div className="breadcrumb"><span>مركز حلب</span><span className="breadcrumb-separator">/</span><strong>{view === "dashboard" ? "نظرة عامة" : view === "accounts" ? "الحسابات" : view === "activity" ? "التعديلات" : view === "invoice" ? "صانع الفواتير" : view === "manual" ? "دليل الاستخدام" : view === "updates" ? "التحديثات" : view === "settings" ? "الإعدادات" : selectedAccount?.name}</strong></div>
-          <div className="topbar-actions"><div className={`saved-state sync-${syncState}`} title="حالة اتصال Supabase">{syncState === "synced" ? <Wifi size={15} /> : <WifiOff size={15} />}<span className="saved-dot" /> {syncState === "syncing" ? "جاري الاتصال بـ Supabase…" : syncState === "synced" ? "متصل بـ Supabase" : syncState === "offline" ? "غير متصل بـ Supabase" : syncState === "conflict" ? "تعارض في السحابة" : "فحص اتصال Supabase…"}</div><div className="notification-wrapper" ref={notificationWrapperRef}>
+          <div className="topbar-actions"><div className={`saved-state sync-${syncState}`} title="حالة اتصال Neon">{syncState === "synced" ? <Wifi size={15} /> : <WifiOff size={15} />}<span className="saved-dot" /> {syncState === "syncing" ? "جاري الاتصال بـ Neon…" : syncState === "synced" ? "متصل بـ Neon" : syncState === "offline" ? "غير متصل بـ Neon" : syncState === "conflict" ? "تعارض في السحابة" : "فحص اتصال Neon…"}</div><div className="notification-wrapper" ref={notificationWrapperRef}>
             <button className="icon-btn" onClick={() => setShowNotifications((current) => !current)} aria-label="الإشعارات" aria-expanded={showNotifications} aria-haspopup="true">
               <Bell size={18} />
               {unreadNotificationCount > 0 && <span className="notification-dot" />}
@@ -1715,7 +1715,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
         <button className="secondary-btn full" onClick={() => restorationFileInputRef.current?.click()} disabled={backupBusy}>استيراد ملف استعادة JSON <Download size={16} /></button>
         <input ref={restorationFileInputRef} type="file" accept=".json,application/json" onChange={(event) => void importRestorationFile(event)} style={{ display: "none" }} />
         <button className="danger-btn full" onClick={() => void restoreFromCloudBackup()} disabled={backupBusy}>استعادة آخر نسخة سحابية <ArrowLeft size={16} /></button>
-        <small>ملف JSON لا يحتوي كلمة مرور تسجيل الدخول أو مفاتيح Supabase. محتواه المحاسبي مشفّر محلياً بـ AES-GCM.</small>
+        <small>ملف JSON لا يحتوي كلمة مرور تسجيل الدخول أو مفاتيح Neon. محتواه المحاسبي مشفّر محلياً بـ AES-GCM.</small>
       </div></Modal>}
       {showPaymentModal && <Modal title={editingPaymentId ? "تعديل الدفعة" : "دفعة جديدة"} onClose={() => { setShowPaymentModal(false); setEditingPaymentId(null); setPaymentAccountId(null); }}><div className="modal-form">
         {view === "dashboard" && !editingPaymentId && paymentAccountId !== null && (
@@ -1742,7 +1742,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
 function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAccount, onAddPayment, onGoAccounts }: { accounts: Account[]; totals: Record<Currency, { credit: number; debit: number }>; currency: Currency; onToggleCurrency: () => void; onOpenAccount: (id: number) => void; onAddPayment: () => void; onGoAccounts: () => void }) {
   const todayLabel = new Intl.DateTimeFormat("ar-SY", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const recentPayments = accounts.flatMap((account) => account.payments.map((payment) => ({ ...payment, accountName: account.name }))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
-  return <div className="page-enter"><div className="page-heading"><div><div className="eyebrow">{todayLabel}</div><h1>أهلا، صاحب المركز <span>✦</span></h1><p>هاي لمحة سريعة عن حساباتك اليوم.</p></div><button className="primary-btn" onClick={onAddPayment}><Plus size={18} /> إضافة دفعة</button></div><div className="hero-summary"><div className="summary-copy"><span className="summary-kicker">الرصيد الصافي الإجمالي</span><div className="big-total">{formatAmount(totals[currency].debit - totals[currency].credit, currency)}</div><div className="summary-meta"><span>حسب الحركات المسجّلة</span></div></div><div className="summary-orbit"><div className="orbit-ring ring-one" /><div className="orbit-ring ring-two" /><button className="orbit-core currency-toggle" onClick={onToggleCurrency} aria-label={currency === "SYP" ? "تبديل إلى الدولار" : "تبديل إلى الليرة السورية"}><CircleDollarSign size={29} /><span>{currency === "SYP" ? "ل.س" : "$"}</span></button></div><div className="summary-breakdown"><div><span><i className="dot credit-dot" /> له</span><strong>{formatAmount(totals[currency].credit, currency)}</strong></div><div><span><i className="dot debit-dot" /> عليه</span><strong>{formatAmount(totals[currency].debit, currency)}</strong></div></div><div className="currency-switch" role="group" aria-label="العملة"><button className={currency === "SYP" ? "active" : ""} onClick={() => currency !== "SYP" && onToggleCurrency()}>ليرة سورية <b>SYP</b></button><button className={currency === "USD" ? "active" : ""} onClick={() => currency !== "USD" && onToggleCurrency()}>دولار <b>USD</b></button></div></div><div className="stats-grid"><StatCard icon={WalletCards} label="عدد الحسابات" value={String(accounts.length).padStart(2, "0")} note="حساب نشط" tone="blue" /><StatCard icon={ArrowDownLeft} label={"إجمالي له · " + currency} value={formatAmount(totals[currency].credit, currency)} note="كل الحركات" tone="mint" /><StatCard icon={ArrowUpRight} label={"إجمالي عليه · " + currency} value={formatAmount(totals[currency].debit, currency)} note="كل الحركات" tone="amber" /><StatCard icon={CircleDollarSign} label={"الرصيد · " + currency} value={formatAmount(totals[currency].debit - totals[currency].credit, currency)} note="لكل الحسابات" tone="violet" /></div><div className="dashboard-columns"><section className="surface-card recent-card"><div className="section-head"><div><h2>آخر الحركات</h2><p>آخر الدفعات المسجّلة عندك</p></div><button className="text-btn" onClick={onGoAccounts}>عرض الكل <ArrowLeft size={15} /></button></div>{recentPayments.length ? <div className="payment-list">{recentPayments.map((payment) => <PaymentRow key={payment.id} payment={payment} accountName={payment.accountName} compact />)}</div> : <EmptyState text="لسا ما في حركات" />}</section><section className="surface-card accounts-mini"><div className="section-head"><div><h2>الحسابات النشطة</h2><p>نظرة سريعة على زباينك</p></div><button className="round-icon-btn" onClick={onGoAccounts}><ArrowLeft size={16} /></button></div><div className="mini-accounts">{accounts.slice(0, 3).map((account) => <button key={account.id} className="mini-account" onClick={() => onOpenAccount(account.id)}><div className={`account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><strong>{account.name}</strong><span>{account.owner || "بدون اسم صاحب الحساب"}</span></div><div className="mini-balance">{account.payments.length}<small>حركة</small></div></button>)}</div></section></div></div>;
+  return <div className="page-enter"><div className="page-heading"><div><div className="eyebrow">{todayLabel}</div><h1>أهلا، صاحب المركز <span>✦</span></h1><p>هاي لمحة سريعة عن حساباتك اليوم.</p></div><button className="primary-btn" onClick={onAddPayment}><Plus size={18} /> إضافة دفعة</button></div><div className="hero-summary"><div className="summary-copy"><span className="summary-kicker">الرصيد الصافي الإجمالي</span><div className="big-total">{formatAmount(totals[currency].credit - totals[currency].debit, currency)}</div><div className="summary-meta"><span>حسب الحركات المسجّلة</span></div></div><div className="summary-orbit"><div className="orbit-ring ring-one" /><div className="orbit-ring ring-two" /><button className="orbit-core currency-toggle" onClick={onToggleCurrency} aria-label={currency === "SYP" ? "تبديل إلى الدولار" : "تبديل إلى الليرة السورية"}><CircleDollarSign size={29} /><span>{currency === "SYP" ? "ل.س" : "$"}</span></button></div><div className="summary-breakdown"><div><span><i className="dot credit-dot" /> له</span><strong>{formatAmount(totals[currency].credit, currency)}</strong></div><div><span><i className="dot debit-dot" /> عليه</span><strong>{formatAmount(totals[currency].debit, currency)}</strong></div></div><div className="currency-switch" role="group" aria-label="العملة"><button className={currency === "SYP" ? "active" : ""} onClick={() => currency !== "SYP" && onToggleCurrency()}>ليرة سورية <b>SYP</b></button><button className={currency === "USD" ? "active" : ""} onClick={() => currency !== "USD" && onToggleCurrency()}>دولار <b>USD</b></button></div></div><div className="stats-grid"><StatCard icon={WalletCards} label="عدد الحسابات" value={String(accounts.length).padStart(2, "0")} note="حساب نشط" tone="blue" /><StatCard icon={ArrowDownLeft} label={"إجمالي له · " + currency} value={formatAmount(totals[currency].credit, currency)} note="كل الحركات" tone="mint" /><StatCard icon={ArrowUpRight} label={"إجمالي عليه · " + currency} value={formatAmount(totals[currency].debit, currency)} note="كل الحركات" tone="amber" /><StatCard icon={CircleDollarSign} label={"الرصيد · " + currency} value={formatAmount(totals[currency].credit - totals[currency].debit, currency)} note="لكل الحسابات" tone="violet" /></div><div className="dashboard-columns"><section className="surface-card recent-card"><div className="section-head"><div><h2>آخر الحركات</h2><p>آخر الدفعات المسجّلة عندك</p></div><button className="text-btn" onClick={onGoAccounts}>عرض الكل <ArrowLeft size={15} /></button></div>{recentPayments.length ? <div className="payment-list">{recentPayments.map((payment) => <PaymentRow key={payment.id} payment={payment} accountName={payment.accountName} compact />)}</div> : <EmptyState text="لسا ما في حركات" />}</section><section className="surface-card accounts-mini"><div className="section-head"><div><h2>الحسابات النشطة</h2><p>نظرة سريعة على زباينك</p></div><button className="round-icon-btn" onClick={onGoAccounts}><ArrowLeft size={16} /></button></div><div className="mini-accounts">{accounts.slice(0, 3).map((account) => <button key={account.id} className="mini-account" onClick={() => onOpenAccount(account.id)}><div className={`account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><strong>{account.name}</strong><span>{account.owner || "بدون اسم صاحب الحساب"}</span></div><div className="mini-balance">{account.payments.length}<small>حركة</small></div></button>)}</div></section></div></div>;
 }
 
 function AccountsView({ accounts, searchTerm, setSearchTerm, onOpenAccount, onAddAccount }: { accounts: Account[]; searchTerm: string; setSearchTerm: (value: string) => void; onOpenAccount: (id: number) => void; onAddAccount: () => void }) {
@@ -1765,7 +1765,7 @@ function AccountDetail({ account, onBack, onEditAccount, onDeleteAccount, onAddP
     const matchesQuery = `${payment.name} ${payment.amount} ${payment.currency}`.toLowerCase().includes(paymentQuery.toLowerCase());
     return matchesQuery && (paymentFilter === "all" || payment.type === paymentFilter);
   });
-  return <div className="page-enter"><button className="back-btn" onClick={onBack}><ArrowRightIcon /> رجعة للحسابات</button><div className="detail-heading"><div className="detail-title"><div className={`account-avatar large-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><div className="eyebrow">حساب زبون</div><h1>{account.name}</h1><p><UserRound size={14} /> {account.owner}</p></div></div><div className="detail-actions"><button className="secondary-btn" onClick={onEditAccount}><Pencil size={15} /> تعديل الحساب</button><button className="secondary-btn" onClick={onExportPdf}><FileText size={15} /> تصدير PDF</button><button className="secondary-btn" onClick={onExportPng}><Download size={15} /> تصدير PNG</button><button className="danger-btn" onClick={onDeleteAccount}><Trash2 size={15} /> حذف الحساب</button><button className="primary-btn" onClick={onAddPayment}><Plus size={18} /> إضافة دفعة</button></div></div><div className="currency-summary-grid">{currencies.map((currency) => { const payments = account.payments.filter((payment) => payment.currency === currency); const credit = payments.filter((payment) => payment.type === "credit").reduce((sum, payment) => sum + payment.amount, 0); const debit = payments.filter((payment) => payment.type === "debit").reduce((sum, payment) => sum + payment.amount, 0); return <div className={`currency-card ${currency === "USD" ? "usd-card" : ""}`} key={currency}><div className="currency-card-head"><span className="currency-badge">{currency === "SYP" ? "ل.س" : "$"}</span><span>{currency === "SYP" ? "الليرة السورية" : "الدولار الأميركي"}</span></div><div className="currency-balance">{formatAmount(debit - credit, currency)}</div><div className="currency-lines"><span><i className="dot credit-dot" /> له <strong>{formatAmount(credit, currency)}</strong></span><span><i className="dot debit-dot" /> عليه <strong>{formatAmount(debit, currency)}</strong></span></div></div>; })}</div><section className="surface-card detail-payments"><div className="section-head"><div><h2>سجل الدفعات</h2><p>{filteredPayments.length} من {account.payments.length} حركات</p></div><span className="payment-count">{paymentFilter === "all" ? "كل الحركات" : paymentFilter === "credit" ? "له" : "عليه"}</span></div><div className="payment-toolbar"><div className="payment-search"><Search size={15} /><input value={paymentQuery} onChange={(event) => setPaymentQuery(event.target.value)} placeholder="دوّر باسم الدفعة..." /></div><div className="payment-filters"><button className={paymentFilter === "all" ? "active" : ""} onClick={() => setPaymentFilter("all")}>الكل</button><button className={paymentFilter === "credit" ? "active credit" : ""} onClick={() => setPaymentFilter("credit")}>له</button><button className={paymentFilter === "debit" ? "active debit" : ""} onClick={() => setPaymentFilter("debit")}>عليه</button></div></div>{filteredPayments.length ? <div className="payment-list full-list">{filteredPayments.map((payment) => <PaymentRow key={payment.id} payment={payment} onEdit={() => onEditPayment(payment)} onDelete={() => onDeletePayment(payment.id)} />)}</div> : <EmptyState text={account.payments.length ? "ما في حركات مطابقة" : "ما في دفعات بهالحساب لسا"} />}</section></div>;
+  return <div className="page-enter"><button className="back-btn" onClick={onBack}><ArrowRightIcon /> رجعة للحسابات</button><div className="detail-heading"><div className="detail-title"><div className={`account-avatar large-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><div className="eyebrow">حساب زبون</div><h1>{account.name}</h1><p><UserRound size={14} /> {account.owner}</p></div></div><div className="detail-actions"><button className="secondary-btn" onClick={onEditAccount}><Pencil size={15} /> تعديل الحساب</button><button className="secondary-btn" onClick={onExportPdf}><FileText size={15} /> تصدير PDF</button><button className="secondary-btn" onClick={onExportPng}><Download size={15} /> تصدير PNG</button><button className="danger-btn" onClick={onDeleteAccount}><Trash2 size={15} /> حذف الحساب</button><button className="primary-btn" onClick={onAddPayment}><Plus size={18} /> إضافة دفعة</button></div></div><div className="currency-summary-grid">{currencies.map((currency) => { const payments = account.payments.filter((payment) => payment.currency === currency); const credit = payments.filter((payment) => payment.type === "credit").reduce((sum, payment) => sum + payment.amount, 0); const debit = payments.filter((payment) => payment.type === "debit").reduce((sum, payment) => sum + payment.amount, 0); return <div className={`currency-card ${currency === "USD" ? "usd-card" : ""}`} key={currency}><div className="currency-card-head"><span className="currency-badge">{currency === "SYP" ? "ل.س" : "$"}</span><span>{currency === "SYP" ? "الليرة السورية" : "الدولار الأميركي"}</span></div><div className="currency-balance">{formatAmount(credit - debit, currency)}</div><div className="currency-lines"><span><i className="dot credit-dot" /> له <strong>{formatAmount(credit, currency)}</strong></span><span><i className="dot debit-dot" /> عليه <strong>{formatAmount(debit, currency)}</strong></span></div></div>; })}</div><section className="surface-card detail-payments"><div className="section-head"><div><h2>سجل الدفعات</h2><p>{filteredPayments.length} من {account.payments.length} حركات</p></div><span className="payment-count">{paymentFilter === "all" ? "كل الحركات" : paymentFilter === "credit" ? "له" : "عليه"}</span></div><div className="payment-toolbar"><div className="payment-search"><Search size={15} /><input value={paymentQuery} onChange={(event) => setPaymentQuery(event.target.value)} placeholder="دوّر باسم الدفعة..." /></div><div className="payment-filters"><button className={paymentFilter === "all" ? "active" : ""} onClick={() => setPaymentFilter("all")}>الكل</button><button className={paymentFilter === "credit" ? "active credit" : ""} onClick={() => setPaymentFilter("credit")}>له</button><button className={paymentFilter === "debit" ? "active debit" : ""} onClick={() => setPaymentFilter("debit")}>عليه</button></div></div>{filteredPayments.length ? <div className="payment-list full-list">{filteredPayments.map((payment) => <PaymentRow key={payment.id} payment={payment} onEdit={() => onEditPayment(payment)} onDelete={() => onDeletePayment(payment.id)} />)}</div> : <EmptyState text={account.payments.length ? "ما في حركات مطابقة" : "ما في دفعات بهالحساب لسا"} />}</section></div>;
 }
 
 function StatCard({ icon: Icon, label, value, note, tone }: { icon: LucideIcon; label: string; value: string; note: string; tone: string }) {
@@ -1801,12 +1801,12 @@ function SettingsView({ theme, setTheme, onOpenWorkspaceManager, workspaceName, 
   const roleLabel = workspaceRole === "owner" ? "مالك" : workspaceRole === "member" ? "عضو" : "—";
   return <div className="page-enter settings-page"><div className="page-heading"><div><div className="eyebrow">تفضيلات التطبيق</div><h1>الإعدادات</h1><p>اختر قسماً واحداً بالأعلى لعرض إعداداته فقط.</p></div></div><nav className="settings-quick-nav" aria-label="أقسام الإعدادات" role="tablist"><button type="button" role="tab" aria-selected={activeSettingsTab === "appearance"} className={activeSettingsTab === "appearance" ? "active" : ""} onClick={() => setActiveSettingsTab("appearance")}><Sun size={16} /> المظهر والفاتورة</button><button type="button" role="tab" aria-selected={activeSettingsTab === "data"} className={activeSettingsTab === "data" ? "active" : ""} onClick={() => setActiveSettingsTab("data")}><ShieldCheck size={16} /> البيانات والنسخ</button><button type="button" role="tab" aria-selected={activeSettingsTab === "workspace"} className={activeSettingsTab === "workspace" ? "active" : ""} onClick={() => setActiveSettingsTab("workspace")}><Building2 size={16} /> مساحة العمل</button><button type="button" role="tab" aria-selected={activeSettingsTab === "account"} className={activeSettingsTab === "account" ? "active" : ""} onClick={() => setActiveSettingsTab("account")}><UserRound size={16} /> الحساب</button><button type="button" role="tab" aria-selected={activeSettingsTab === "security"} className={activeSettingsTab === "security" ? "active" : ""} onClick={() => setActiveSettingsTab("security")}><LockKeyhole size={16} /> قفل مساحة العمل</button></nav><div className="settings-grid">
     <section id="settings-appearance" className={"surface-card settings-section " + (activeSettingsTab === "appearance" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>مظهر التطبيق</h2><p>هذه الخيارات تغيّر واجهة التطبيق فقط. تصميم الفاتورة تختاره بشكل مستقل داخل صانع الفواتير.</p></div><div className="settings-section-icon">{yellowBlack ? <Sparkles size={18} /> : red ? <Heart size={18} /> : gold ? <Sparkles size={18} /> : dark ? <Moon size={18} /> : <Sun size={18} />}</div></div><div className="settings-theme-options"><button className={"settings-theme-option " + (theme === "light" ? "active" : "")} onClick={() => setTheme("light")}><span className="settings-theme-swatch" style={{ background: "linear-gradient(135deg,#ffffff 50%,#dce9e5 50%)" }} /><Sun size={16} /><strong>فاتح</strong></button><button className={"settings-theme-option " + (theme === "dark" ? "active" : "")} onClick={() => setTheme("dark")}><span className="settings-theme-swatch" style={{ background: "linear-gradient(135deg,#111e21 50%,#304448 50%)" }} /><Moon size={16} /><strong>داكن</strong></button><button className={"settings-theme-option gold-option " + (gold ? "active" : "")} onClick={() => setTheme("gold")}><span className="settings-theme-swatch" style={{ background: "linear-gradient(135deg,#fbf3d9 50%,#b8891f 50%)" }} /><Sparkles size={16} /><strong>ذهبي</strong></button><button className={"settings-theme-option red-option " + (red ? "active" : "")} onClick={() => setTheme("red")}><span className="settings-theme-swatch" style={{ background: "linear-gradient(135deg,#292326 50%,#d92e40 50%)" }} /><Heart size={16} /><strong>أحمر وفحمي</strong></button><button className={"settings-theme-option yellow-black-option " + (yellowBlack ? "active" : "")} onClick={() => setTheme("yellow-black")}><span className="settings-theme-swatch" style={{ background: "linear-gradient(135deg,#151515 50%,#f2c300 50%)" }} /><Sparkles size={16} /><strong>Yellow &amp; Black</strong></button></div></section>
-    <section id="settings-branding" className={"surface-card settings-section " + (activeSettingsTab === "appearance" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>شعار الفواتير</h2><p>الشعار المحفوظ هنا يظهر تلقائياً في صانع الفواتير على كل أجهزتك وأجهزة أعضاء المساحة.</p></div><div className="settings-section-icon"><ImageIcon size={18} /></div></div><div className="settings-branding-row"><div className="settings-logo-preview">{sharedInvoiceLogo ? <img src={sharedInvoiceLogo} alt="شعار الفواتير" /> : <ImageIcon size={24} />}</div><div className="settings-row-copy"><strong>{sharedInvoiceLogo ? "الشعار المحفوظ على الخادم" : "لم يتم اختيار شعار بعد"}</strong><span>يمكن للمالك أو العضو تغييره وسيظهر التغيير على الأجهزة الأخرى.</span></div><label className="primary-btn"><Upload size={16} /> {sharedInvoiceLogo ? "تغيير الشعار" : "اختيار الشعار"}<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={async (e) => { const file=e.target.files?.[0]; e.target.value=""; if(!file)return; if(file.size>2*1024*1024){toast.error("حجم الشعار يجب ألا يتجاوز 2MB");return;} const reader=new FileReader(); reader.onload=async()=>{try{const source=String(reader.result);const image=new Image();image.onload=async()=>{const size=200;const canvas=document.createElement("canvas");canvas.width=size;canvas.height=size;const ctx=canvas.getContext("2d");if(!ctx){toast.error("تعذر تجهيز الشعار");return;}ctx.clearRect(0,0,size,size);const sourceWidth=image.naturalWidth;const sourceHeight=image.naturalHeight;const maxSize=Math.max(sourceWidth,sourceHeight);const previewScale=Math.min(1,1200/maxSize);const scanWidth=Math.max(1,Math.round(sourceWidth*previewScale));const scanHeight=Math.max(1,Math.round(sourceHeight*previewScale));const scanCanvas=document.createElement("canvas");scanCanvas.width=scanWidth;scanCanvas.height=scanHeight;const scanCtx=scanCanvas.getContext("2d");if(!scanCtx){toast.error("تعذر تحليل الشعار");return;}scanCtx.clearRect(0,0,scanWidth,scanHeight);scanCtx.drawImage(image,0,0,scanWidth,scanHeight);const pixels=scanCtx.getImageData(0,0,scanWidth,scanHeight).data;let minX=scanWidth,minY=scanHeight,maxX=-1,maxY=-1;for(let y=0;y<scanHeight;y+=1){for(let x=0;x<scanWidth;x+=1){const alpha=pixels[(y*scanWidth+x)*4+3];if(alpha>12){if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y;}}}const hasTransparentBackground=maxX>=0&&maxY>=0;const cropX=hasTransparentBackground?Math.floor(minX/previewScale):0;const cropY=hasTransparentBackground?Math.floor(minY/previewScale):0;const cropRight=hasTransparentBackground?Math.ceil((maxX+1)/previewScale):sourceWidth;const cropBottom=hasTransparentBackground?Math.ceil((maxY+1)/previewScale):sourceHeight;const cropWidth=Math.max(1,cropRight-cropX);const cropHeight=Math.max(1,cropBottom-cropY);const scale=Math.min((size-12)/cropWidth,(size-12)/cropHeight);const w=cropWidth*scale;const h=cropHeight*scale;ctx.drawImage(image,cropX,cropY,cropWidth,cropHeight,(size-w)/2,(size-h)/2,w,h);await onSaveSharedInvoiceLogo(canvas.toDataURL("image/png"));toast.success("تم ضبط الشعار تلقائياً على الحجم المناسب 200×200px");};image.onerror=()=>toast.error("تعذر قراءة الشعار");image.src=source;}catch{toast.error("تعذر تجهيز الشعار");}}; reader.readAsDataURL(file); }} /></label>{sharedInvoiceLogo && <button className="secondary-btn" onClick={() => void onSaveSharedInvoiceLogo("")}>إزالة الشعار</button>}</div></section><section id="settings-circle" className={"surface-card settings-section " + (activeSettingsTab === "appearance" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>خلفية دائرة شعار الفاتورة</h2><p>هذا اللون يظهر خلف الشعار داخل معاينة الفاتورة وملف PDF النهائي، ولا يغيّر شعار التطبيق. يُحفظ في Supabase ويتزامن بين أجهزة مساحة العمل.</p></div><div className="settings-section-icon"><ImageIcon size={18} /></div></div><div className="settings-branding-row"><div className="settings-logo-preview" style={{ width: 64, height: 64, borderRadius: "50%", overflow: "hidden", backgroundColor: logoCircleColor, color: "#ffffff", display: "grid", placeItems: "center" }}>{sharedInvoiceLogo ? <img src={sharedInvoiceLogo} alt="معاينة خلفية شعار الفاتورة" /> : <Landmark size={28} />}</div><div className="settings-row-copy"><strong>{logoCircleColor.toUpperCase()}</strong><span>معاينة خلفية الشعار المستخدم في الفواتير.</span></div><label className="settings-color-picker"><input type="color" aria-label="لون خلفية دائرة الشعار" value={draftLogoCircleColor} onChange={(event) => setDraftLogoCircleColor(event.target.value)} /><span>اختيار اللون</span></label><button className="primary-btn settings-save-color" onClick={() => void saveDraftLogoCircleColor()} disabled={savingLogoCircleColor || draftLogoCircleColor === logoCircleColor}>{savingLogoCircleColor ? "جارٍ الحفظ…" : draftLogoCircleColor === logoCircleColor ? "تم الحفظ" : "حفظ اللون"}</button></div></section><section id="settings-backup" className={"surface-card settings-section " + (activeSettingsTab === "data" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>النسخ والاستعادة</h2><p>إدارة النسخ السحابية وملفات الاستعادة المشفرة.</p></div><div className="settings-section-icon"><ShieldCheck size={18} /></div></div><button className="settings-row settings-action" onClick={onBackup}><div className="settings-row-icon"><ShieldCheck size={18} /></div><div className="settings-row-copy"><strong>النسخ والاستعادة</strong><span>نسخة سحابية، ملف JSON مشفر وكلمة مرور الاستعادة</span></div><ArrowLeft size={17} /></button><button className="settings-row settings-action" onClick={onExportFile} style={{marginTop:8}}><div className="settings-row-icon"><Download size={18} /></div><div className="settings-row-copy"><strong>تصدير ملف استعادة</strong><span>تنزيل نسخة JSON مشفرة للاحتفاظ بها خارج التطبيق</span></div><ArrowLeft size={17} /></button></section>
+    <section id="settings-branding" className={"surface-card settings-section " + (activeSettingsTab === "appearance" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>شعار الفواتير</h2><p>الشعار المحفوظ هنا يظهر تلقائياً في صانع الفواتير على كل أجهزتك وأجهزة أعضاء المساحة.</p></div><div className="settings-section-icon"><ImageIcon size={18} /></div></div><div className="settings-branding-row"><div className="settings-logo-preview">{sharedInvoiceLogo ? <img src={sharedInvoiceLogo} alt="شعار الفواتير" /> : <ImageIcon size={24} />}</div><div className="settings-row-copy"><strong>{sharedInvoiceLogo ? "الشعار المحفوظ على الخادم" : "لم يتم اختيار شعار بعد"}</strong><span>يمكن للمالك أو العضو تغييره وسيظهر التغيير على الأجهزة الأخرى.</span></div><label className="primary-btn"><Upload size={16} /> {sharedInvoiceLogo ? "تغيير الشعار" : "اختيار الشعار"}<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={async (e) => { const file=e.target.files?.[0]; e.target.value=""; if(!file)return; if(file.size>2*1024*1024){toast.error("حجم الشعار يجب ألا يتجاوز 2MB");return;} const reader=new FileReader(); reader.onload=async()=>{try{const source=String(reader.result);const image=new Image();image.onload=async()=>{const size=200;const canvas=document.createElement("canvas");canvas.width=size;canvas.height=size;const ctx=canvas.getContext("2d");if(!ctx){toast.error("تعذر تجهيز الشعار");return;}ctx.clearRect(0,0,size,size);const sourceWidth=image.naturalWidth;const sourceHeight=image.naturalHeight;const maxSize=Math.max(sourceWidth,sourceHeight);const previewScale=Math.min(1,1200/maxSize);const scanWidth=Math.max(1,Math.round(sourceWidth*previewScale));const scanHeight=Math.max(1,Math.round(sourceHeight*previewScale));const scanCanvas=document.createElement("canvas");scanCanvas.width=scanWidth;scanCanvas.height=scanHeight;const scanCtx=scanCanvas.getContext("2d");if(!scanCtx){toast.error("تعذر تحليل الشعار");return;}scanCtx.clearRect(0,0,scanWidth,scanHeight);scanCtx.drawImage(image,0,0,scanWidth,scanHeight);const pixels=scanCtx.getImageData(0,0,scanWidth,scanHeight).data;let minX=scanWidth,minY=scanHeight,maxX=-1,maxY=-1;for(let y=0;y<scanHeight;y+=1){for(let x=0;x<scanWidth;x+=1){const alpha=pixels[(y*scanWidth+x)*4+3];if(alpha>12){if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y;}}}const hasTransparentBackground=maxX>=0&&maxY>=0;const cropX=hasTransparentBackground?Math.floor(minX/previewScale):0;const cropY=hasTransparentBackground?Math.floor(minY/previewScale):0;const cropRight=hasTransparentBackground?Math.ceil((maxX+1)/previewScale):sourceWidth;const cropBottom=hasTransparentBackground?Math.ceil((maxY+1)/previewScale):sourceHeight;const cropWidth=Math.max(1,cropRight-cropX);const cropHeight=Math.max(1,cropBottom-cropY);const scale=Math.min((size-12)/cropWidth,(size-12)/cropHeight);const w=cropWidth*scale;const h=cropHeight*scale;ctx.drawImage(image,cropX,cropY,cropWidth,cropHeight,(size-w)/2,(size-h)/2,w,h);await onSaveSharedInvoiceLogo(canvas.toDataURL("image/png"));toast.success("تم ضبط الشعار تلقائياً على الحجم المناسب 200×200px");};image.onerror=()=>toast.error("تعذر قراءة الشعار");image.src=source;}catch{toast.error("تعذر تجهيز الشعار");}}; reader.readAsDataURL(file); }} /></label>{sharedInvoiceLogo && <button className="secondary-btn" onClick={() => void onSaveSharedInvoiceLogo("")}>إزالة الشعار</button>}</div></section><section id="settings-circle" className={"surface-card settings-section " + (activeSettingsTab === "appearance" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>خلفية دائرة شعار الفاتورة</h2><p>هذا اللون يظهر خلف الشعار داخل معاينة الفاتورة وملف PDF النهائي، ولا يغيّر شعار التطبيق. يُحفظ في Neon ويتزامن بين أجهزة مساحة العمل.</p></div><div className="settings-section-icon"><ImageIcon size={18} /></div></div><div className="settings-branding-row"><div className="settings-logo-preview" style={{ width: 64, height: 64, borderRadius: "50%", overflow: "hidden", backgroundColor: logoCircleColor, color: "#ffffff", display: "grid", placeItems: "center" }}>{sharedInvoiceLogo ? <img src={sharedInvoiceLogo} alt="معاينة خلفية شعار الفاتورة" /> : <Landmark size={28} />}</div><div className="settings-row-copy"><strong>{logoCircleColor.toUpperCase()}</strong><span>معاينة خلفية الشعار المستخدم في الفواتير.</span></div><label className="settings-color-picker"><input type="color" aria-label="لون خلفية دائرة الشعار" value={draftLogoCircleColor} onChange={(event) => setDraftLogoCircleColor(event.target.value)} /><span>اختيار اللون</span></label><button className="primary-btn settings-save-color" onClick={() => void saveDraftLogoCircleColor()} disabled={savingLogoCircleColor || draftLogoCircleColor === logoCircleColor}>{savingLogoCircleColor ? "جارٍ الحفظ…" : draftLogoCircleColor === logoCircleColor ? "تم الحفظ" : "حفظ اللون"}</button></div></section><section id="settings-backup" className={"surface-card settings-section " + (activeSettingsTab === "data" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>النسخ والاستعادة</h2><p>إدارة النسخ السحابية وملفات الاستعادة المشفرة.</p></div><div className="settings-section-icon"><ShieldCheck size={18} /></div></div><button className="settings-row settings-action" onClick={onBackup}><div className="settings-row-icon"><ShieldCheck size={18} /></div><div className="settings-row-copy"><strong>النسخ والاستعادة</strong><span>نسخة سحابية، ملف JSON مشفر وكلمة مرور الاستعادة</span></div><ArrowLeft size={17} /></button><button className="settings-row settings-action" onClick={onExportFile} style={{marginTop:8}}><div className="settings-row-icon"><Download size={18} /></div><div className="settings-row-copy"><strong>تصدير ملف استعادة</strong><span>تنزيل نسخة JSON مشفرة للاحتفاظ بها خارج التطبيق</span></div><ArrowLeft size={17} /></button></section>
     <section id="settings-notifications" className={"surface-card settings-section " + (activeSettingsTab === "data" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>الإشعارات</h2><p>متابعة آخر الإضافات والتعديلات والمزامنة.</p></div><div className="settings-section-icon"><Bell size={18} /></div></div><button className="settings-row settings-action" onClick={onMarkNotificationsRead} disabled={unreadNotifications === 0}><div className="settings-row-icon"><Bell size={18} /></div><div className="settings-row-copy"><strong>الإشعارات غير المقروءة</strong><span>{unreadNotifications ? (unreadNotifications + " إشعار يحتاج مراجعة") : "لا توجد إشعارات غير مقروءة"}</span></div><span className="settings-badge">{unreadNotifications}</span></button></section>
-    <section id="settings-workspace" className={"surface-card settings-section " + (activeSettingsTab === "workspace" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>مساحة العمل والاتصال</h2><p>معلومات المساحة والحالة الحالية.</p></div><div className="settings-section-icon"><Landmark size={18} /></div></div><div className="settings-info-list"><div className="settings-info"><span>المساحة</span><strong>{workspaceName ?? "—"}</strong></div><div className="settings-info"><span>الدور</span><strong>{roleLabel}</strong></div><div className="settings-info"><span>البريد</span><strong dir="ltr">{email ?? "—"}</strong></div><div className="settings-info"><span>Supabase</span><strong className={connected ? "settings-ok" : "settings-muted"}>{connected ? "متصل" : syncState === "syncing" ? "جارٍ الاتصال" : syncState === "conflict" ? "تعارض" : "غير متصل"}</strong></div><button className="settings-copy" onClick={onCopyWorkspace} disabled={!workspaceId}><Copy size={15} /> نسخ Workspace ID</button><button className="settings-copy settings-workspace-manager-button" onClick={onOpenWorkspaceManager}><Building2 size={15} /> إدارة مساحات العمل</button></div></section>
+    <section id="settings-workspace" className={"surface-card settings-section " + (activeSettingsTab === "workspace" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>مساحة العمل والاتصال</h2><p>معلومات المساحة والحالة الحالية.</p></div><div className="settings-section-icon"><Landmark size={18} /></div></div><div className="settings-info-list"><div className="settings-info"><span>المساحة</span><strong>{workspaceName ?? "—"}</strong></div><div className="settings-info"><span>الدور</span><strong>{roleLabel}</strong></div><div className="settings-info"><span>البريد</span><strong dir="ltr">{email ?? "—"}</strong></div><div className="settings-info"><span>Neon</span><strong className={connected ? "settings-ok" : "settings-muted"}>{connected ? "متصل" : syncState === "syncing" ? "جارٍ الاتصال" : syncState === "conflict" ? "تعارض" : "غير متصل"}</strong></div><button className="settings-copy" onClick={onCopyWorkspace} disabled={!workspaceId}><Copy size={15} /> نسخ Workspace ID</button><button className="settings-copy settings-workspace-manager-button" onClick={onOpenWorkspaceManager}><Building2 size={15} /> إدارة مساحات العمل</button></div></section>
     <section id="settings-security" className={"surface-card settings-section settings-security-section " + (activeSettingsTab === "security" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>قفل مساحة العمل للجميع</h2><p>غيّر طريقة دخول المساحة من مكان واحد، وسيستخدم الإعداد الجديد جميع الأعضاء.</p></div><div className="settings-section-icon"><LockKeyhole size={18} /></div></div><WorkspaceAccessSettings workspaceId={workspaceId} workspaceRole={workspaceRole} /></section>
     <section id="settings-redro-promo" className="surface-card settings-section"><div className="settings-section-head"><div><h2>جرّب تطبيقاً آخر من Redro</h2><p>نظّم مهامك ومشاريعك اليومية مع Redro To-Do، تطبيق خفيف للجوال والكمبيوتر يعمل دون حساب ويحفظ مهامك على جهازك.</p></div><div className="settings-section-icon"><Sparkles size={18} /></div></div><a href="https://mhamedshasho.github.io/redro-to-list/" target="_blank" rel="noopener noreferrer" className="settings-row settings-action" style={{textDecoration:"none"}}><div className="settings-row-icon"><CheckSquare size={18} /></div><div className="settings-row-copy"><strong>تجربة Redro To-Do</strong><span>افتح قائمة المهام في نافذة جديدة</span></div><ArrowLeft size={17} /></a></section>
-    <section id="settings-app" className={"surface-card settings-section " + (activeSettingsTab === "account" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>معلومات التطبيق</h2><p>معلومات سريعة عن النسخة الحالية.</p></div><div className="settings-section-icon"><GitBranch size={18} /></div></div><div className="settings-info-list"><div className="settings-info"><span>التطبيق</span><strong>Aleppo Center Cash</strong><small>A Redro Product</small></div><div className="settings-info"><span>المنصة</span><strong>Web / PWA</strong></div><div className="settings-info"><span>البيانات</span><strong>Supabase Cloud</strong></div><div className="settings-info"><span>المزامنة</span><strong className={connected ? "settings-ok" : "settings-muted"}>{connected ? "مفعّلة" : "تحتاج اتصال"}</strong></div></div></section>
+    <section id="settings-app" className={"surface-card settings-section " + (activeSettingsTab === "account" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>معلومات التطبيق</h2><p>معلومات سريعة عن النسخة الحالية.</p></div><div className="settings-section-icon"><GitBranch size={18} /></div></div><div className="settings-info-list"><div className="settings-info"><span>التطبيق</span><strong>Aleppo Center Cash</strong><small>A Redro Product</small></div><div className="settings-info"><span>المنصة</span><strong>Web / PWA</strong></div><div className="settings-info"><span>البيانات</span><strong>Neon Cloud</strong></div><div className="settings-info"><span>المزامنة</span><strong className={connected ? "settings-ok" : "settings-muted"}>{connected ? "مفعّلة" : "تحتاج اتصال"}</strong></div></div></section>
     <section id="settings-session" className={"surface-card settings-section settings-danger-section " + (activeSettingsTab === "account" ? "" : "settings-tab-hidden")}><div className="settings-section-head"><div><h2>الجلسة</h2><p>إنهاء جلسة الدخول الحالية.</p></div><div className="settings-section-icon"><LogOut size={18} /></div></div><button className="settings-row settings-danger-action" onClick={onLogout}><div className="settings-row-icon"><LogOut size={18} /></div><div className="settings-row-copy"><strong>تسجيل الخروج</strong><span>ستحتاج إلى تسجيل الدخول مجدداً للوصول إلى المساحة.</span></div><ArrowLeft size={17} /></button></section>
   </div></div>;
 }
