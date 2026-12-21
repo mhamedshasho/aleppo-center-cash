@@ -426,12 +426,12 @@ export default function CloudAuthGate() {
   };
 
   const submitGoogleAuth = async () => {
+    if (!isGoogleOAuthConfigured) {
+      toast.error("تسجيل Google غير مفعّل على الخادم بعد. استخدم البريد وكلمة المرور حالياً.");
+      return;
+    }
     setBusy(true);
     try {
-      if (!isGoogleOAuthConfigured) {
-        toast.error("تسجيل Google غير مفعّل على الخادم بعد. استخدم البريد وكلمة المرور حالياً.");
-        return;
-      }
       const { error } = await signInWithGoogle();
       if (error) throw error;
     } catch (error) {
