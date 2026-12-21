@@ -13,6 +13,9 @@ import {
   signUpWithPassword,
   verifyNeonEmailOtp,
   resendNeonEmailVerification,
+  onNeonAuthStateChange,
+  signOutNeon,
+  refreshNeonSession,
   neonClient,
 } from "@/lib/neonClient";
 
@@ -127,7 +130,7 @@ export default function CloudAuthGate() {
     }).catch(() => {
       if (active) setLoading(false);
     });
-    const { data } = neonClient.auth.onAuthStateChange((_event, nextSession) => {
+    const { data } = onNeonAuthStateChange((_event, nextSession) => {
       if (active) setSession(nextSession);
     });
     return () => {
@@ -588,7 +591,7 @@ export default function CloudAuthGate() {
         try {
           const { error } = await neonClient.rpc("delete_my_workspace", { target_workspace: workspace.id });
           if (error) throw error;
-          await neonClient.auth.refreshSession();
+          await refreshNeonSession();
           toast.success("انحذفت مساحة العمل نهائياً");
           setWorkspace(null);
           setPendingWorkspace(null);
@@ -657,7 +660,7 @@ export default function CloudAuthGate() {
           <h1>تعذر تحميل<br /><em>قفل المساحة</em></h1>
           <p className="login-copy">لن نتجاوز قفل مساحة العمل بدون التحقق من إعداد الخادم.</p>
           <button className="primary-btn full" onClick={() => setLockConfigRetry((value) => value + 1)}><KeyRound size={17} /> إعادة المحاولة <ArrowLeft size={17} /></button>
-          <button className="text-btn auth-signout" onClick={() => { if (neonClient) void neonClient.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
@@ -715,7 +718,7 @@ export default function CloudAuthGate() {
             <ArrowLeft size={17} />
           </button>
           <div className="privacy-note"><KeyRound size={16} /> {pendingLockConfig?.configured ? "طريقة الدخول مشتركة ومحفوظة على الخادم لجميع أعضاء هذه المساحة." : "يلزم تسجيل الدخول بحسابك وعضوية نشطة؛ لا توجد كلمة مرور إضافية للمساحة."}</div>
-          <button className="text-btn auth-signout" onClick={() => { if (neonClient) void neonClient.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
@@ -738,7 +741,7 @@ export default function CloudAuthGate() {
           <label className="field-label" htmlFor="workspace-id">Workspace ID</label>
           <div className="key-input-wrap"><input id="workspace-id" value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)} placeholder="الصقه هون" dir="ltr" /></div>
           <button className="secondary-btn full" disabled={busy} onClick={() => void joinWorkspace()}><UserPlus size={17} /> انضم لمساحة موجودة</button>
-          <button className="text-btn auth-signout" onClick={() => { if (neonClient) void neonClient.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
