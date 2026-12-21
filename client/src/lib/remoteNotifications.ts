@@ -1,5 +1,3 @@
-import { supabase } from "@/lib/supabase";
-
 type RemoteNotification = {
   workspaceId: string;
   action: string;
@@ -8,23 +6,13 @@ type RemoteNotification = {
   body: string;
 };
 
-export async function sendRemoteNotification(notification: RemoteNotification) {
-  if (!supabase) return false;
-
-  const { error } = await supabase.functions.invoke("push-notification", {
-    body: {
-      workspace_id: notification.workspaceId,
-      action: notification.action,
-      entity: notification.entity,
-      title: notification.title,
-      body: notification.body,
-    },
-  });
-
-  if (error) {
-    console.error("[AleppoCenterCash] remote push failed", error);
-    return false;
-  }
-
-  return true;
+/**
+ * Remote push delivery used to call a Supabase Edge Function that is not part
+ * of this repository. Neon Data API does not provide a drop-in Edge Functions
+ * replacement. Keep the call explicit and non-failing until a server-side
+ * OneSignal sender is configured; local notifications continue to work.
+ */
+export async function sendRemoteNotification(_notification: RemoteNotification) {
+  console.warn("[AleppoCenterCash] remote push is not configured on Neon yet");
+  return false;
 }
