@@ -21,7 +21,6 @@ on:
       - '!client/src/contexts/ThemeContext.tsx'
       - '!client/src/components/DesktopSidebar.tsx'
       - '!.github/workflows/android-apk.yml'
-      - '!.github/workflows/windows-exe.yml'
       - '!.github/workflows/windows-portable.yml'
   workflow_dispatch:
 
