@@ -35,8 +35,10 @@ export function validateAccounts(value: unknown): value is LocalAccount[] {
 
 export function validatePaymentDraft(draft: { name: string; amount: string; currency: string; type: string; date: string }) {
   const amount = Number(draft.amount);
-  if (!draft.name.trim() || !Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(amount)) return "اكتب اسم الدفعة والمبلغ بشكل صحيح";
   if (draft.currency !== "SYP" && draft.currency !== "USD") return "اختار عملة صحيحة";
+  if (!draft.name.trim() || !Number.isFinite(amount) || amount <= 0) return "اكتب اسم الدفعة والمبلغ بشكل صحيح";
+  if (draft.currency === "SYP" && !Number.isSafeInteger(amount)) return "مبلغ الليرة السورية لازم يكون رقماً صحيحاً بدون كسور";
+  if (draft.currency === "USD" && Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) return "مبلغ الدولار يقبل منزلتين عشريتين كحد أقصى";
   if (draft.type !== "credit" && draft.type !== "debit") return "اختار نوع الحركة";
   if (!DATE_PATTERN.test(draft.date) || Number.isNaN(Date.parse(`${draft.date}T12:00:00Z`))) return "اختار تاريخ صحيح";
   return null;
