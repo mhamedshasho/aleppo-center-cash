@@ -59,7 +59,8 @@ function createPollingChannel(_name: string): PollingChannel {
 
         const next = new Map<string, { serialized: string; row: Record<string, unknown> }>();
         for (const rawRow of (data ?? []) as Record<string, unknown>[]) {
-          const id = String(rawRow.id ?? "");
+          const primaryKey = rawRow.id !== undefined ? "id" : "workspace_id";
+          const id = String(rawRow[primaryKey] ?? "");
           if (!id) continue;
           next.set(id, { serialized: JSON.stringify(rawRow), row: rawRow });
         }
@@ -85,7 +86,7 @@ function createPollingChannel(_name: string): PollingChannel {
 
         for (const [id] of previous) {
           if (!next.has(id) && (handler.filter.event === "*" || handler.filter.event === "DELETE")) {
-            handler.callback({ eventType: "DELETE", schema: "public", table: handler.filter.table, new: {}, old: { id } });
+            handler.callback({ eventType: "DELETE", schema: "public", table: handler.filter.table, new: {}, old: { [value.row.workspace_id !== undefined ? "workspace_id" : "id"]: id } });
           }
         }
 
