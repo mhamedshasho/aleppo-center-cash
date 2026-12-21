@@ -123,7 +123,6 @@ export const neonClient = Object.assign(baseClient, {
   functions,
 });
 
-export const isNeonConfigured = isNeonConfigured;
 
 export async function getNeonSession() {
   const { data, error } = await neonClient.auth.getSession();

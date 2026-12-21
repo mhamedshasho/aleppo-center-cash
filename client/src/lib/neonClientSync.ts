@@ -1,5 +1,5 @@
 import type { LocalAccount, LocalPayment } from "./localStore";
-import { neonClient } from "./supabase";
+import { neonClient } from "./neonClient";
 
 export class WorkspaceUnavailableError extends Error {
   constructor(message = "مساحة العمل لم تعد موجودة أو لم تعد متاحة لهذا الحساب") {
