@@ -117,6 +117,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
+      - name: Verify Windows icon asset
+        shell: pwsh
+        run: |
+          $iconPath = "build/icon.ico"
+          if (!(Test-Path $iconPath)) { throw "Missing branded Windows icon: $iconPath" }
+          $iconBytes = [System.IO.File]::ReadAllBytes($iconPath)
+          if ($iconBytes.Length -lt 22) { throw "Windows icon file is invalid." }
+          $iconWidth = [int]$iconBytes[6]
+          if ($iconWidth -eq 0) { $iconWidth = 256 }
+          if ($iconWidth -lt 256) { throw "Windows icon must be at least 256x256 pixels; found $iconWidth." }
+
       - name: Build Windows installer and portable EXE
         run: pnpm desktop:build
 
