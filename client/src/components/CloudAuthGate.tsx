@@ -366,7 +366,8 @@ export default function CloudAuthGate() {
         ? await signInWithPassword(cleanEmail, password)
         : await signUpWithPassword(cleanEmail, password);
       if (result.error) throw result.error;
-      if (mode === "signup") {\n        setVerificationCode("");
+      if (mode === "signup") {
+        setVerificationCode("");
         setAwaitingEmailVerification(true);
         const cooldown = Date.now() + 60 * 1000;
         signupCooldownUntilMemory = cooldown;
