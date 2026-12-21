@@ -10,7 +10,6 @@
 </p>
 
 <p align="center">
-  <a href="https://aleppo-center-cash.vercel.app/">Open Web App</a> •
   <a href="https://github.com/mhamedshasho/aleppo-center-cash/releases">Downloads</a> •
   <a href="https://github.com/mhamedshasho/aleppo-center-cash/actions">Builds</a>
 </p>
@@ -33,7 +32,6 @@ This is a brand and company affiliation update. It does not change the accountin
 
 Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD balances, workspaces, and cloud synchronization.
 
-- **Web app:** https://aleppo-center-cash.vercel.app/
 - **GitHub repository:** https://github.com/mhamedshasho/aleppo-center-cash
 - **Releases:** https://github.com/mhamedshasho/aleppo-center-cash/releases
 
@@ -58,7 +56,7 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - Workspace-based multi-user access
 - Neon Auth + PostgreSQL
 - Row Level Security (RLS)
-- Realtime synchronization
+- Cross-device synchronization
 - Cloud restoration snapshots
 - Encrypted AES-GCM JSON restoration files
 - PDF / PNG reports
@@ -87,11 +85,11 @@ React + TypeScript + Vite
       Neon
    ┌──────┼────────┐
    ▼      ▼        ▼
-  Auth  PostgreSQL Realtime
-   │      │        │
+  Auth  PostgreSQL Data API
+   │      │
    └──────┼────────┘
           ▼
-    Edge Functions
+    Database functions
           │
           ▼
    Private restoration
@@ -102,7 +100,7 @@ React + TypeScript + Vite
 - The client uses Neon Data API and Neon Auth endpoints.
 - Database access is protected by RLS.
 - Workspace membership is required.
-- Sensitive server operations run through Edge Functions.
+- Sensitive server operations run through restricted database functions.
 - Restoration exports can be encrypted locally with AES-GCM.
 
 This project is **not** described as zero-knowledge or end-to-end encrypted.
