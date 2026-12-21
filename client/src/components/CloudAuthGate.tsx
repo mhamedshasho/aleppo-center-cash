@@ -497,8 +497,8 @@ export default function CloudAuthGate() {
           .maybeSingle();
 
         confirmationError = membershipResult.error ?? workspaceResult.error;
-        membership = membershipResult.data as typeof membership;
-        workspaceRow = workspaceResult.data as typeof workspaceRow;
+        membership = membershipResult.data as unknown as { workspace_id: string; role: "owner" | "member" } | null;
+        workspaceRow = workspaceResult.data as unknown as { id: string; name: string; slug: string } | null;
         if (!confirmationError && membership && workspaceRow) break;
         if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, 350));
       }
@@ -508,11 +508,13 @@ export default function CloudAuthGate() {
         throw new Error("أرسل الخادم نتيجة الإنشاء لكن لم تكتمل قراءة العضوية والمساحة. لم نحاول حذف أي بيانات؛ أعد تحميل الصفحة وسيتم استرجاع المساحة من الخادم.");
       }
 
+      const confirmedMembership = membership as { workspace_id: string; role: "owner" | "member" };
+      const confirmedWorkspace = workspaceRow as { id: string; name: string; slug: string };
       const createdWorkspace = {
-        id: membership.workspace_id,
-        name: workspaceRow.name ?? workspaceName.trim(),
-        slug: workspaceRow.slug,
-        role: membership.role,
+        id: confirmedMembership.workspace_id,
+        name: confirmedWorkspace.name ?? workspaceName.trim(),
+        slug: confirmedWorkspace.slug,
+        role: confirmedMembership.role,
       } as Exclude<WorkspaceState, null>;
 
       setWorkspaceLoading(false);
