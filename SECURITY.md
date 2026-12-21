@@ -10,8 +10,8 @@ For a security-sensitive report, contact the project owner privately through the
 
 Never commit:
 
-- Supabase service-role keys
-- Supabase secret keys
+- Neon database credentials
+- Neon Auth secrets
 - database passwords
 - Dropbox tokens
 - production environment files
@@ -21,7 +21,7 @@ Client-side `VITE_` variables must be treated as public configuration.
 
 ## Data protection
 
-The hosted application uses authenticated Supabase access and Row Level Security. Portable restoration files can be encrypted with AES-GCM.
+The hosted application uses Neon Auth and database access controls. Portable restoration files can be encrypted with AES-GCM.
 
 The application is not E2EE and must not be marketed as E2EE or zero-knowledge.
 
