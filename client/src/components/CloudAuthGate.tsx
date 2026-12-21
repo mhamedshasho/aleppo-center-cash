@@ -882,7 +882,7 @@ export default function CloudAuthGate() {
         <div className="login-brand-logo"><img src="/redro-mark.svg" alt="Redro" /></div>
         <div className="eyebrow">ALEPPO CENTER CASH <span>•</span> SHARED SPACE</div>
         <h1>حساباتكم،<br /><em>بنفس الصفحة.</em></h1>
-        <p className="login-copy">دخول آمن لصاحب المحل وشريكه، مع نفس الحسابات وتحديثات مباشرة.</p>
+        <p className="login-copy">{mode === "signup" ? "أنشئ حسابك أولاً. بعد تأكيد البريد، يبقى الدخول بانتظار موافقة الإدارة." : "دخول آمن لصاحب المحل وشريكه، مع نفس الحسابات وتحديثات مباشرة."}</p>
         {!awaitingEmailVerification ? <>
           <div className="auth-tabs"><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}><LogIn size={15} /> تسجيل الدخول</button><button className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}><UserPlus size={15} /> حساب جديد</button></div>
           
