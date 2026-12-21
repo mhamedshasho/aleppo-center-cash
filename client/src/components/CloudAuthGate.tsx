@@ -233,15 +233,12 @@ export default function CloudAuthGate() {
           return;
         }
 
-        const first = options[0];
-        if (!first) {
-          setWorkspace(null);
-          setPendingWorkspace(null);
-          setWorkspaceLoading(false);
-          return;
-        }
-
-        setLocation("/" + encodeURIComponent(first.slug), { replace: true });
+        // Do not silently open the first workspace after sign-in.
+        // Keep the user on the workspace chooser so they can create a fresh
+        // workspace or explicitly choose one they already belong to.
+        setWorkspace(null);
+        setPendingWorkspace(null);
+        setWorkspaceLoading(false);
         return;
       }
 
@@ -801,7 +798,27 @@ export default function CloudAuthGate() {
           <div className="brand-mark large"><Building2 size={30} strokeWidth={1.8} /></div>
           <div className="eyebrow">ALEPPO CENTER CASH <span>•</span> WORKSPACE</div>
           <h1>خلّينا نجهّز<br /><em>مساحة المحل.</em></h1>
-          <p className="login-copy">حسابك جاهز. اختار إذا أنت صاحب المحل أو شريك وادخل على نفس البيانات.</p>
+          <p className="login-copy">حسابك جاهز. أنشئ مساحة عمل جديدة، أو اختر صراحةً إحدى المساحات التي تملك عضوية فيها.</p>
+          {availableWorkspaces.length > 0 && (
+            <div className="existing-workspaces">
+              <label className="field-label">مساحات العمل الحالية</label>
+              {availableWorkspaces.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="secondary-btn full"
+                  disabled={busy}
+                  onClick={() => {
+                    setPendingWorkspace(item);
+                    setLocation("/" + encodeURIComponent(item.slug));
+                  }}
+                >
+                  <Building2 size={17} /> فتح {item.name}
+                </button>
+              ))}
+              <div className="login-divider"><span>أو أنشئ مساحة مستقلة جديدة</span></div>
+            </div>
+          )}
           <label className="field-label" htmlFor="display-name">اسمك</label>
           <div className="key-input-wrap"><input id="display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="مثلاً: أبو محمد" /></div>
           <label className="field-label" htmlFor="workspace-name">اسم المحل — للمالك</label>
