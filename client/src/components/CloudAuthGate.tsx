@@ -82,6 +82,8 @@ export default function CloudAuthGate() {
   const [lockConfigRetry, setLockConfigRetry] = useState(0);
   const workspaceUnlockInProgressRef = useRef(false);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
+  const [workspaceLoadError, setWorkspaceLoadError] = useState(false);
+  const [workspaceLoadRetry, setWorkspaceLoadRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -155,6 +157,7 @@ export default function CloudAuthGate() {
     setShowWorkspacePassword(false);
     setAvailableWorkspaces([]);
     setWorkspaceLoading(true);
+    setWorkspaceLoadError(false);
 
     const loadWorkspace = async () => {
       for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -175,6 +178,7 @@ export default function CloudAuthGate() {
           setWorkspace(null);
           setAvailableWorkspaces([]);
           setWorkspaceLoading(false);
+          setWorkspaceLoadError(true);
           toast.error("تعذر تحميل عضويات مساحات العمل من الخادم. لم نستخدم بيانات محلية قديمة.");
           return;
         }
@@ -194,6 +198,7 @@ export default function CloudAuthGate() {
           setWorkspace(null);
           setAvailableWorkspaces([]);
           setWorkspaceLoading(false);
+          setWorkspaceLoadError(true);
           toast.error("تعذر تحميل بيانات مساحات العمل من الخادم.");
           return;
         }
@@ -244,6 +249,7 @@ export default function CloudAuthGate() {
         setWorkspace(null);
         setAvailableWorkspaces([]);
         setWorkspaceLoading(false);
+        setWorkspaceLoadError(true);
         toast.error("تعذر التحقق من مساحات العمل. لم نفتح بيانات محلية قديمة.");
       }
     };
@@ -252,7 +258,7 @@ export default function CloudAuthGate() {
     return () => {
       active = false;
     };
-  }, [session?.user.id, routeSlug, awaitingEmailVerification]);
+  }, [session?.user.id, routeSlug, awaitingEmailVerification, workspaceLoadRetry]);
 
   // Load the shared lock mode from Neon for the currently selected workspace.
   // Its secret hash never leaves the database; only the mode is returned here.
@@ -699,6 +705,18 @@ export default function CloudAuthGate() {
     />
   );
   if (session && !awaitingEmailVerification && workspaceLoading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نتحقق من مساحة المحل…</div>;
+
+  if (session && !awaitingEmailVerification && workspaceLoadError) return (
+    <main className="login-shell" dir="rtl">
+      <section className="login-card">
+        <div className="brand-mark large"><Building2 size={30} /></div>
+        <h1>تعذر تحميل<br /><em>مساحة العمل</em></h1>
+        <p className="login-copy">لم نتمكن من قراءة العضوية والمساحات من Neon. بياناتك على الخادم لم تُحذف، ولن نعرض شاشة إنشاء مساحة جديدة حتى نتأكد من نتيجة القراءة.</p>
+        <button className="primary-btn full" onClick={() => setWorkspaceLoadRetry((value) => value + 1)}><Building2 size={17} /> إعادة فحص بيانات الخادم <ArrowLeft size={17} /></button>
+        <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>تسجيل الخروج</button>
+      </section>
+    </main>
+  );
 
   if (session && !awaitingEmailVerification && pendingWorkspace && (pendingLockLoading || pendingLockConfigWorkspaceId !== pendingWorkspace.id) && !pendingLockError) {
     return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نحمّل طريقة قفل مساحة العمل من الخادم…</div>;
