@@ -56,7 +56,7 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - Account transaction history
 - Audit/activity history
 - Workspace-based multi-user access
-- Supabase Auth + PostgreSQL
+- Neon Auth + PostgreSQL
 - Row Level Security (RLS)
 - Realtime synchronization
 - Cloud restoration snapshots
@@ -84,7 +84,7 @@ SYP and USD are calculated independently and are never silently mixed.
 React + TypeScript + Vite
           │
           ▼
-      Supabase
+      Neon
    ┌──────┼────────┐
    ▼      ▼        ▼
   Auth  PostgreSQL Realtime
@@ -99,7 +99,7 @@ React + TypeScript + Vite
 
 ## Security
 
-- Supabase publishable key is used by the client.
+- Neon Data API and Auth endpoints is used by the client.
 - Database access is protected by RLS.
 - Workspace membership is required.
 - Sensitive server operations run through Edge Functions.
@@ -111,7 +111,7 @@ Never commit secrets, database passwords, service-role keys, access tokens, or p
 
 ## Development
 
-Requirements: Node.js, pnpm 10.x, and a Supabase project.
+Requirements: Node.js, pnpm 10.x, and a Neon project.
 
 ```bash
 pnpm install
