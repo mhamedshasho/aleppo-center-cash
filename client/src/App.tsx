@@ -19,7 +19,7 @@ import { initializeOneSignal } from "./lib/oneSignal";
 type NavigationOptions = { replace?: boolean };
 function useAppLocation(): [string, (to: string, options?: NavigationOptions) => void] {
   const isDesktopFile = window.location.protocol === "file:";
-  const basePath = import.meta.env.BASE_URL.replace(/\\/+$/, "");
+  const basePath = import.meta.env.BASE_URL.replace(/\/+$/, "");
   const readLocation = () => {
     if (isDesktopFile) {
       const hash = window.location.hash.replace(/^#/, "");
