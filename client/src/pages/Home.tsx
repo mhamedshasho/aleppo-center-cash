@@ -1228,8 +1228,10 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       setNewAccountOwner("");
       setShowAccountModal(false);
       toast.success("انضاف الحساب بنجاح");
-    } catch {
-      toast.error(editingAccountId ? "ما قدرنا نحفظ تعديل الحساب بالسحابة" : "ما قدرنا نحفظ الحساب بالسحابة");
+    } catch (error) {
+      console.error("[AleppoCenterCash] account save failed", error);
+      const detail = error instanceof Error ? error.message : String(error ?? "unknown_error");
+      toast.error((editingAccountId ? "فشل تعديل الحساب: " : "فشل إنشاء الحساب: ") + detail.slice(0, 180));
     } finally {
       mutationBusyRef.current = false;
       setMutationBusy(false);
@@ -1275,8 +1277,10 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       setPaymentDraft({ name: "", amount: "", currency: "SYP", type: "credit", date: new Date().toISOString().slice(0, 10) });
       setShowPaymentModal(false);
       toast.success(editingPaymentId ? "انحفظ تعديل الدفعة" : "انضافت الدفعة للحساب");
-    } catch {
-      toast.error("ما قدرنا نحفظ الدفعة بالسحابة");
+    } catch (error) {
+      console.error("[AleppoCenterCash] payment save failed", error);
+      const detail = error instanceof Error ? error.message : String(error ?? "unknown_error");
+      toast.error("فشل حفظ الدفعة: " + detail.slice(0, 180));
     } finally {
       mutationBusyRef.current = false;
       setMutationBusy(false);
