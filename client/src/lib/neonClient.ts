@@ -2,7 +2,7 @@ import { createClient } from "@neon/neon-js";
 
 const databaseUrl =
   (import.meta.env.VITE_NEON_DATABASE_URL as string | undefined) ||
-  "https://ep-patient-butterfly-bgfm8hsc.c-9.eu-central-1.aws.neon.tech/neondb";
+  "https://ep-patient-butterfly-bgfm8hsc.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1";
 const neonAuthUrl =
   (import.meta.env.VITE_NEON_AUTH_URL as string | undefined) ||
   "https://ep-patient-butterfly-bgfm8hsc.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth";
