@@ -49,7 +49,7 @@ import { jsPDF } from "jspdf";
 import { authenticateKey, hasAuthSession } from "@/lib/auth";
 import WorkspaceAccessSettings from "@/components/WorkspaceAccessSettings";
 import { validatePaymentDraft } from "@/lib/validation";
-import { neonClient } from "@/lib/neonClient";
+import { neonClient, signOutNeon, refreshNeonSession } from "@/lib/neonClient";
 import { deleteAccountFromCloud, deletePaymentFromCloud, deleteWorkspaceFromCloud, pullCloudAccounts, pushLocalAccounts, resetWorkspaceData, subscribeToWorkspace, verifyWorkspaceAccess, SyncConflictError, WorkspaceUnavailableError } from "@/lib/neonClientSync";
 import { createCloudBackup, createEncryptedRestorationFile, restoreCloudBackup, restoreEncryptedRestorationFile, setCloudRestorePassword } from "@/lib/backup";
 import ActivityView from "@/pages/Activity";
@@ -708,7 +708,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
         if (error instanceof WorkspaceUnavailableError) {
           await clearAllLocalData().catch(() => undefined);
           const { neonClient } = await import("@/lib/neonClient");
-          await neonClient?.auth.signOut().catch(() => undefined);
+          await signOutNeon().catch(() => undefined);
           toast.error("مساحة العمل لم تعد موجودة. رجعناك لصفحة الدخول.");
           window.location.replace("/");
         }
@@ -944,7 +944,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       await deleteWorkspaceFromCloud(cloudWorkspace.id);
       await clearAllLocalData().catch(() => undefined);
       const { neonClient } = await import("@/lib/neonClient");
-      await neonClient?.auth.refreshSession();
+      await refreshNeonSession();
       toast.success("انحذفت مساحة العمل نهائياً");
       window.location.replace("/");
     } catch (error) {
@@ -964,7 +964,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       if (error) throw error;
 
       await clearAllLocalData();
-      await neonClient.auth.signOut().catch(() => undefined);
+      await signOutNeon().catch(() => undefined);
       window.location.replace("/");
     } catch (error) {
       console.error("[AleppoCenterCash] account deletion failed", error);
@@ -1104,7 +1104,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   const handleLogout = async () => {
     const { neonClient } = await import("@/lib/neonClient");
     if (neonClient) {
-      await neonClient.auth.signOut();
+      await signOutNeon();
     }
     window.location.reload();
   };
@@ -1151,7 +1151,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       if (error instanceof WorkspaceUnavailableError) {
         await clearAllLocalData().catch(() => undefined);
         const { neonClient } = await import("@/lib/neonClient");
-        await neonClient?.auth.signOut().catch(() => undefined);
+        await signOutNeon().catch(() => undefined);
         toast.error("مساحة العمل لم تعد موجودة. رجعناك لصفحة الدخول.");
         window.location.replace("/");
         throw error;
