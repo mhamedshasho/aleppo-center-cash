@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell } = require("electron");
 
-const REMOTE_APP_URL = "https://aleppo-center-cash.vercel.app/";
+const REMOTE_APP_URL = "https://aleppo-center-cash-git-neon-auth-data-api-aleppo-center.vercel.app/";
 
 let mainWindow = null;
 

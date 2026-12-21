@@ -223,7 +223,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ["react", "react-dom"],
-          supabase: ["@supabase/supabase-js"],
+          neon: ["@neon/neon-js"],
           jspdf: ["jspdf"],
           html2canvas: ["html2canvas"],
         },

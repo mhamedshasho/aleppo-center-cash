@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-describe("Supabase public configuration", () => {
-  it("accepts the configured publishable key at the Auth settings endpoint", async () => {
-    const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-    expect(url).toMatch(/^https:\/\/[a-z0-9]+\.supabase\.co$/);
-    expect(key).toMatch(/^sb_publishable_[A-Za-z0-9_]+$/);
-
-    const response = await fetch(`${url}/auth/v1/settings`, {
-      headers: { apikey: key!, Authorization: `Bearer ${key!}` },
-    });
-    expect(response.status).toBe(200);
-  }, 15_000);
+describe("Neon public configuration", () => {
+  it("uses a public Neon database URL without embedding credentials", () => {
+    const url = import.meta.env.VITE_NEON_URL as string | undefined;
+    expect(url).toMatch(/^https:\/\/ep-[a-z0-9-]+\.c-[0-9]+\.[a-z0-9-]+\.aws\.neon\.tech\/neondb$/);
+    expect(url).not.toContain("@");
+    expect(url).not.toContain("password");
+  });
 });

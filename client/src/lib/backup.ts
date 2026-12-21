@@ -60,18 +60,18 @@ async function deriveKey(password: string, salt: Uint8Array, iterations: number)
 }
 
 export async function createCloudBackup(workspaceId: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
-  const { data, error } = await supabase.functions.invoke("workspace-backup", {
-    body: { action: "backup", workspaceId },
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.rpc("create_workspace_backup", {
+    target_workspace: workspaceId,
   });
   if (error) throw error;
   return data as { path: string; savedAt: string; accounts: number; payments: number };
 }
 
 export async function exportRestorationSnapshot(workspaceId: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
-  const { data, error } = await supabase.functions.invoke("workspace-backup", {
-    body: { action: "export", workspaceId },
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.rpc("export_workspace_snapshot", {
+    target_workspace: workspaceId,
   });
   if (error) throw error;
   return data as RestorationSnapshot;
@@ -114,7 +114,7 @@ export async function restoreEncryptedRestorationFile(
   password: string,
   file: File,
 ) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
   if (password.length < 8) throw new Error("restore_password_too_short");
   if (file.size > MAX_RESTORATION_FILE_BYTES) throw new Error("restoration_file_too_large");
 
@@ -124,6 +124,7 @@ export async function restoreEncryptedRestorationFile(
   } catch {
     throw new Error("invalid_restoration_file");
   }
+
   try {
     if (
       envelope.format !== "aleppo-center-cash-restoration-file" ||
@@ -165,30 +166,41 @@ export async function restoreEncryptedRestorationFile(
       throw new Error("invalid_backup");
     }
 
-    const { data, error } = await supabase.functions.invoke("workspace-backup", {
-      body: { action: "restore_file", workspaceId, password, snapshot },
+    const { data, error } = await supabase.rpc("restore_workspace_snapshot", {
+      target_workspace: workspaceId,
+      candidate_password: password,
+      snapshot,
     });
     if (error) throw error;
-    return data as { ok: true; savedAt: string; accounts: number; payments: number };
+    if (data !== true) throw new Error("restore_failed");
+    return {
+      ok: true as const,
+      savedAt: new Date().toISOString(),
+      accounts: snapshot.accounts.length,
+      payments: snapshot.payments.length,
+    };
   } catch (error) {
-    if (error instanceof Error && ["invalid_backup", "invalid_restore_password"].includes(error.message)) throw error;
+    if (error instanceof Error && ["invalid_backup", "restore_failed"].includes(error.message)) throw error;
     throw new Error("invalid_restoration_password_or_file");
   }
 }
 
 export async function setCloudRestorePassword(workspaceId: string, password: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
-  const { data, error } = await supabase.functions.invoke("workspace-backup", {
-    body: { action: "set_password", workspaceId, password },
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.rpc("set_workspace_restore_password", {
+    target_workspace: workspaceId,
+    new_password: password,
   });
   if (error) throw error;
-  return data as { ok: true };
+  if (data !== true) throw new Error("restore_password_save_failed");
+  return { ok: true as const };
 }
 
 export async function restoreCloudBackup(workspaceId: string, password: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
-  const { data, error } = await supabase.functions.invoke("workspace-backup", {
-    body: { action: "restore", workspaceId, password },
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.rpc("restore_workspace_backup", {
+    target_workspace: workspaceId,
+    candidate_password: password,
   });
   if (error) throw error;
   return data as { ok: true; savedAt: string; accounts: number; payments: number };

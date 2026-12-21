@@ -1,81 +1,138 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@neon/neon-js/supabase";
 
-const configuredSupabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const configuredSupabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+// The endpoint is public (it contains no database password or secret), so standalone Android/Desktop builds
+// keep working even when their CI pipeline does not inject Vite environment variables.
+const neonUrl =
+  (import.meta.env.VITE_NEON_URL as string | undefined)?.trim() ||
+  "https://ep-patient-butterfly-bgfm8hsc.c-9.eu-central-1.aws.neon.tech/neondb";
 
-// The publishable key is intentionally safe for client-side applications.
-// Keeping these fallbacks makes the standalone Android build use the same
-// Supabase project as the Vercel deployment even when CI has no Vercel env vars.
-const supabaseUrl =
-  configuredSupabaseUrl || "https://xjiugcycrmthmaclvcwx.supabase.co";
-const supabasePublishableKey =
-  configuredSupabasePublishableKey ||
-  "sb_publishable_23JDaxeRSNMUBU8M4PnUZQ_cByij5q9";
+export const isNeonConfigured = Boolean(neonUrl);
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
+type RealtimeFilter = {
+  event: "*" | "INSERT" | "UPDATE" | "DELETE";
+  schema: string;
+  table: string;
+  filter?: string;
+};
 
-const nativeFetch = globalThis.fetch.bind(globalThis);
-const mutationCooldownMs = 3000;
-const pendingMutations = new Map<string, Promise<Response>>();
-const recentMutations = new Map<string, { expiresAt: number; response: Response }>();
+type ChangePayload = {
+  eventType: "INSERT" | "UPDATE" | "DELETE";
+  schema: string;
+  table: string;
+  new: Record<string, unknown>;
+  old: Record<string, unknown>;
+};
 
-async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-  const body = init?.body;
-  if (
-    !requestUrl.includes("/rest/v1/") ||
-    !["POST", "PATCH", "PUT", "DELETE"].includes(method) ||
-    typeof body !== "string" ||
-    body.length > 16000
-  ) {
-    return nativeFetch(input, init);
-  }
+type ChangeHandler = (payload: ChangePayload) => void;
 
-  const authorization = new Headers(init?.headers).get("Authorization") ?? "";
-  const key = method + ":" + requestUrl + ":" + authorization + ":" + body;
-  const now = Date.now();
+type PollingChannel = {
+  on: (event: "postgres_changes", filter: RealtimeFilter, callback: ChangeHandler) => PollingChannel;
+  subscribe: () => PollingChannel;
+  unsubscribe: () => Promise<"ok">;
+};
 
-  Array.from(recentMutations.entries()).forEach(([cachedKey, cached]) => {
-    if (cached.expiresAt <= now) recentMutations.delete(cachedKey);
-  });
+const baseClient = neonUrl ? createClient(neonUrl) : null;
+const pollingChannels = new Set<PollingChannel>();
 
-  const cached = recentMutations.get(key);
-  if (cached && cached.expiresAt > now) return cached.response.clone();
+function createPollingChannel(_name: string): PollingChannel {
+  const handlers: Array<{
+    filter: RealtimeFilter;
+    callback: ChangeHandler;
+    previous: Map<string, string> | null;
+    keyColumn: "id" | "workspace_id";
+  }> = [];
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
 
-  const pending = pendingMutations.get(key);
-  if (pending) return (await pending).clone();
+  const poll = async () => {
+    if (!baseClient || stopped) return;
 
-  const request = nativeFetch(input, init).then((response) => {
-    if (response.ok) {
-      if (recentMutations.size >= 100) {
-        const oldestKey = recentMutations.keys().next().value;
-        if (oldestKey) recentMutations.delete(oldestKey);
+    await Promise.all(handlers.map(async (handler) => {
+      if (handler.filter.schema !== "public") return;
+
+      try {
+        const expression = handler.filter.filter ?? "";
+        const separator = expression.indexOf("=eq.");
+        const column = separator >= 0 ? expression.slice(0, separator) : "";
+        const value = separator >= 0 ? expression.slice(separator + 4) : "";
+
+        let query = baseClient.from(handler.filter.table).select("*");
+        if (column && value) query = query.eq(column, value);
+
+        const { data, error } = await query;
+        if (error) throw error;
+
+        const next = new Map<string, { serialized: string; row: Record<string, unknown> }>();
+        for (const rawRow of (data ?? []) as Record<string, unknown>[]) {
+          const primaryKey = rawRow.id !== undefined ? "id" : "workspace_id";
+          const id = String(rawRow[primaryKey] ?? "");
+          if (!id) continue;
+          handler.keyColumn = primaryKey;
+          next.set(id, { serialized: JSON.stringify(rawRow), row: rawRow });
+        }
+
+        if (handler.previous === null) {
+          handler.previous = new Map(Array.from(next, ([id, value]) => [id, value.serialized]));
+          return;
+        }
+
+        const previous = handler.previous;
+        for (const [id, value] of Array.from(next.entries())) {
+          const oldValue = previous.get(id);
+          if (oldValue === undefined) {
+            if (handler.filter.event === "*" || handler.filter.event === "INSERT") {
+              handler.callback({ eventType: "INSERT", schema: "public", table: handler.filter.table, new: value.row, old: {} });
+            }
+          } else if (oldValue !== value.serialized) {
+            if (handler.filter.event === "*" || handler.filter.event === "UPDATE") {
+              handler.callback({ eventType: "UPDATE", schema: "public", table: handler.filter.table, new: value.row, old: {} });
+            }
+          }
+        }
+
+        for (const id of Array.from(previous.keys())) {
+          if (!next.has(id) && (handler.filter.event === "*" || handler.filter.event === "DELETE")) {
+            handler.callback({ eventType: "DELETE", schema: "public", table: handler.filter.table, new: {}, old: { [handler.keyColumn]: id } });
+          }
+        }
+
+        handler.previous = new Map(Array.from(next, ([id, value]) => [id, value.serialized]));
+      } catch (error) {
+        console.warn("[AleppoCenterCash] Neon polling update failed", error);
       }
-      recentMutations.set(key, {
-        expiresAt: Date.now() + mutationCooldownMs,
-        response: response.clone(),
-      });
-    }
-    return response;
-  }).finally(() => {
-    pendingMutations.delete(key);
-  });
+    }));
+  };
 
-  pendingMutations.set(key, request);
-  return request;
+  const channel: PollingChannel = {
+    on(event, filter, callback) {
+      if (event === "postgres_changes") handlers.push({ filter, callback, previous: null, keyColumn: "id" });
+      return channel;
+    },
+    subscribe() {
+      if (!timer && !stopped) {
+        void poll();
+        timer = setInterval(() => void poll(), 4000);
+      }
+      pollingChannels.add(channel);
+      return channel;
+    },
+    async unsubscribe() {
+      stopped = true;
+      if (timer) clearInterval(timer);
+      timer = null;
+      pollingChannels.delete(channel);
+      return "ok";
+    },
+  };
+
+  return channel;
 }
 
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabasePublishableKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-      global: { fetch: guardedSupabaseFetch },
-      realtime: {
-        params: { eventsPerSecond: 10 },
+export const supabase = baseClient
+  ? Object.assign(baseClient, {
+      channel: createPollingChannel,
+      async removeChannel(channel: PollingChannel) {
+        return channel.unsubscribe();
       },
     })
   : null;
@@ -88,12 +145,12 @@ export async function getSupabaseSession() {
 }
 
 export async function signInWithPassword(email: string, password: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
   return supabase.auth.signInWithPassword({ email, password });
 }
 
 export async function signUpWithPassword(email: string, password: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
   return supabase.auth.signUp({ email, password });
 }
 
