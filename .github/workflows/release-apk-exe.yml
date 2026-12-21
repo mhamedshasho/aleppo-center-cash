@@ -81,7 +81,7 @@ jobs:
             appName: "Aleppo Center Cash",
             webDir: "dist/public",
             server: {
-              url: "https://aleppo-center-cash.pages.dev/",
+              url: "https://mhamedshasho.github.io/aleppo-center-cash/",
               cleartext: false
             }
           };
