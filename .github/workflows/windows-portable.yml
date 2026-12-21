@@ -18,7 +18,6 @@ on:
       - client/src/components/DesktopSidebar.tsx
       - .github/workflows/android-apk.yml
       - .github/workflows/windows-portable.yml
-      - supabase/migrations/**
   workflow_dispatch:
 
 permissions:
