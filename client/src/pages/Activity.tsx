@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, UserRound, WalletCards, CreditCard, Trash2, Pencil, Plus, CalendarDays } from "lucide-react";
-import { neonClient } from "@/lib/supabase";
+import { neonClient } from "@/lib/neonClient";
 
 type ActivityEntry = {
   id: number;
