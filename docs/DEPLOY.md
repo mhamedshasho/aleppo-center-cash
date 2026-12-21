@@ -8,33 +8,38 @@ pnpm check
 pnpm build
 ```
 
-The build creates the Vite client and the production server bundle. The environment must provide `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` at build time.
+Configure the public build-time variables:
+
+- `VITE_NEON_DATABASE_URL`: Neon Data API endpoint for the application database.
+- `VITE_NEON_AUTH_URL`: Neon Auth endpoint.
+
+Do not put a database owner password, private API key, or other server secret in a Vite variable.
 
 ## Hosting
 
-The current Manus WebDev project remains the canonical preview. For another static host, configure the build command and output according to that provider's React/Vite integration. Add the two Vite variables as public build-time configuration. Do not add a database password or Supabase secret key to hosting environment variables exposed to the client.
+Deploy the Vite application using the repository's configured build command and output directory. Neon is the authentication and database provider; no Supabase project or Supabase environment variables are required.
 
-## Supabase production checklist
+## Neon production checklist
 
-- Confirm the project region and Free-tier limits.
-- Keep Dashboard access restricted to trusted technical custodians.
-- Confirm email/password Auth and email confirmation policy.
-- Run the migration and test Owner/Member RLS with two separate accounts.
-- Verify Realtime events for accounts and payments.
+- Confirm the Neon project and production branch.
+- Enable Neon Auth email/password sign-up and email verification.
+- Verify trusted origins for every deployed web origin.
+- Confirm RLS is enabled on all workspace-scoped tables.
+- Test workspace membership and owner permissions with separate accounts.
+- Test cross-device synchronization and conflict handling.
 - Export and test restoration of critical data before relying on the system operationally.
-- Review storage, bandwidth, database size, and project activity periodically.
 
 ## Release checklist
 
 - `pnpm check` passes.
 - `pnpm build` passes.
-- `git grep` finds no secret keys, database passwords, or `.env.local`.
+- No secrets or production exports are committed.
 - Owner and Member can sign in separately.
-- A non-member cannot read the workspace through RLS.
+- A non-member cannot read another workspace.
 - A stale payment update is surfaced as a conflict.
-- The app's Arabic RTL shell is readable on mobile.
-- The deployed version still states that it is not E2EE.
+- The Arabic RTL shell is readable on mobile.
+- The application does not claim to be E2EE.
 
 ## Rollback
 
-Use the private Git history for source rollback. For database changes, add a new migration or a reviewed rollback migration; do not edit production tables manually without recording the change. Keep exports outside Git and protect them separately.
+Use Git history for source rollback. For database changes, add a reviewed forward or rollback migration; do not edit production tables manually without recording the change. Keep exports outside Git and protect them separately.
