@@ -9,8 +9,7 @@ const neonAuthUrl =
 
 export const isNeonConfigured = Boolean(databaseUrl && neonAuthUrl);
 
-// Use Neon’s native Better Auth + Data API client. No Supabase project,
-// credentials, or Supabase-compatible auth adapter is used.
+// Use Neon’s native Better Auth and Data API client.
 const baseClient = createClient({
   auth: { url: neonAuthUrl },
   dataApi: { url: databaseUrl },
