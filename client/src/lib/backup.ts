@@ -168,6 +168,7 @@ export async function restoreEncryptedRestorationFile(
 
     const { data, error } = await supabase.rpc("restore_workspace_snapshot", {
       target_workspace: workspaceId,
+      candidate_password: password,
       snapshot,
     });
     if (error) throw error;
