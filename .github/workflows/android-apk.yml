@@ -1,17 +1,6 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - client/src/pages/InvoiceMaker.tsx
-      - client/src/pages/Manual.tsx
-      - client/src/contexts/ThemeContext.tsx
-      - client/src/components/DesktopSidebar.tsx
-      - .github/workflows/android-apk.yml
-      - .github/workflows/windows-exe.yml
-      - .github/workflows/windows-portable.yml
-      - supabase/migrations/**
   workflow_dispatch:
 
 permissions:
