@@ -386,6 +386,21 @@ export default function CloudAuthGate() {
     }
   };
 
+  const signInWithGoogle = async () => {
+    if (!supabase) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.href },
+      });
+      if (error) throw error;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تسجيل الدخول باستخدام Google.");
+      setBusy(false);
+    }
+  };
+
   const createWorkspace = async () => {
     if (!supabase || !workspaceName.trim() || !session) return;
     setBusy(true);
@@ -705,6 +720,11 @@ export default function CloudAuthGate() {
         <label className="field-label" htmlFor="auth-password">كلمة المرور</label>
         <div className="key-input-wrap password-input-wrap"><input id="auth-password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void submitAuth(); }} placeholder="٨ محارف أو أكتر" dir="ltr" autoComplete={mode === "login" ? "current-password" : "new-password"} /><button type="button" className="password-toggle" aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
         <button className="primary-btn full" disabled={busy || (mode === "signup" && signupCooldownUntil > Date.now())} onClick={() => void submitAuth()}>{busy ? <Loader2 className="spin" size={17} /> : mode === "login" ? <LogIn size={17} /> : <UserPlus size={17} />}{mode === "login" ? "فوت على الحساب" : signupCooldownUntil > Date.now() ? `انتظر ${Math.ceil((signupCooldownUntil - Date.now()) / 1000)}ث` : "إنشاء حساب"}<ArrowLeft size={17} /></button>
+        <div className="login-divider"><span>أو تابع باستخدام</span></div>
+        <button type="button" className="secondary-btn full google-auth-btn" disabled={busy} onClick={() => void signInWithGoogle()}>
+          <span className="google-auth-mark" aria-hidden="true">G</span>
+          المتابعة باستخدام Google
+        </button>
         <div className="privacy-note"><KeyRound size={16} /> TLS وحماية صلاحيات — مو E2EE</div>
       </section>
       <footer className="login-footer">Aleppo Center Cash <span>© 2026</span></footer>
