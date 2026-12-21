@@ -1,4 +1,4 @@
-import { neonClient } from "@/lib/supabase";
+import { neonClient } from "@/lib/neonClient";
 
 type RestorationSnapshot = {
   format: "aleppo-center-cash-restoration";
