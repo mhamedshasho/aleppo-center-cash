@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Grid3X3, KeyRound, LockKeyhole, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { neonClient } from "@/lib/supabase";
+import { neonClient } from "@/lib/neonClient";
 import { WorkspaceLockInput, validateWorkspaceCredential, type WorkspaceLockType } from "@/components/WorkspaceLockInput";
 
 type WorkspaceLockConfig = {
