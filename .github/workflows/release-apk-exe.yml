@@ -1,8 +1,6 @@
 name: Build APK and Windows EXE Release
 
 on:
-  push:
-    branches: [neon-only-migration]
   workflow_dispatch:
     inputs:
       source_ref:
