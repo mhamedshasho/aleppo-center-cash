@@ -4,7 +4,7 @@
 
 - Node.js 22 or compatible LTS
 - pnpm 10
-- A Supabase project on the Free plan
+- A Neon project on the Free plan
 - A private repository checkout
 
 ## Environment
@@ -16,15 +16,15 @@ cp .env.example .env.local
 Fill in:
 
 ```text
-VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+VITE_NEON_DATABASE_URL=https://YOUR_PROJECT_ID.neon.co
+VITE_NEON_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
 Only the publishable key belongs in the browser. Never put the database password, JWT secret, `service_role`, or `sb_secret_` key in `.env.local` committed to Git.
 
 ## Database
 
-Open **Supabase Dashboard → SQL Editor**, paste the contents of [`supabase/migrations/001_initial_schema.sql`](../supabase/migrations/001_initial_schema.sql), and run it once. The migration is designed to be rerunnable for functions, policies, indexes, and the enum guard.
+Open **Neon Dashboard → SQL Editor**, paste the contents of [`neon/migrations/`](../neon/migrations/), and run it once. The migration is designed to be rerunnable for functions, policies, indexes, and the enum guard.
 
 ## Owner
 
@@ -54,5 +54,5 @@ pnpm build
 
 - **Workspace not found:** verify the full Workspace ID and ensure the SQL migration ran.
 - **Workspace full:** the simplified beta permits only Owner + one Member.
-- **Email not arriving:** check Supabase Auth email settings; the built-in sender has rate limits.
+- **Email not arriving:** check Neon Auth email settings; the built-in sender has rate limits.
 - **RLS error:** verify that the current user has an active row in `workspace_members`; never bypass RLS with a secret key in the browser.
