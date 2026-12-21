@@ -44,13 +44,14 @@ async function getUser(request: Request) {
 async function getWorkspace(workspaceId: string, userId: string) {
   const { data: member, error: memberError } = await admin
     .from("workspace_members")
-    .select("workspace_id")
+    .select("workspace_id, role")
     .eq("workspace_id", workspaceId)
     .eq("user_id", userId)
     .eq("active", true)
     .maybeSingle();
   if (memberError) throw memberError;
   if (!member) throw new Error("not_workspace_member");
+  if (member.role !== "owner") throw new Error("not_workspace_owner");
 
   const { data: workspace, error } = await admin
     .from("workspaces")
@@ -236,7 +237,7 @@ Deno.serve(async (request) => {
     return json({ error: "unknown_action" }, 400);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    const status = message === "not_authenticated" ? 401 : message === "not_workspace_member" ? 403 : 400;
+    const status = message === "not_authenticated" ? 401 : ["not_workspace_member", "not_workspace_owner"].includes(message) ? 403 : 400;
     return json({ error: message }, status);
   }
 });
