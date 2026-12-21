@@ -14,7 +14,6 @@ on:
       - patches/**
       - client/public/redro-mark.png
       - .github/workflows/windows-exe.yml
-      - '!client/src/App.tsx'
       - '!client/src/lib/nativeNotifications.ts'
       - '!client/src/lib/oneSignal.ts'
       - '!client/src/pages/InvoiceMaker.tsx'
