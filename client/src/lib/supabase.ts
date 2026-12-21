@@ -8,7 +8,7 @@ const databaseUrl =
 export const isNeonConfigured = Boolean(databaseUrl);
 const baseClient = createClient(databaseUrl);
 
-// The Supabase compatibility adapter does not expose Managed Auth's
+// The Neon compatibility adapter does not expose Managed Auth's
 // email-verification endpoint. Use the official Neon Auth client for OTP.
 const neonAuthUrl =
   (import.meta.env.VITE_NEON_AUTH_URL as string | undefined) ||
@@ -113,7 +113,7 @@ const functions = {
   },
 };
 
-export const supabase = Object.assign(baseClient, {
+export const neonClient = Object.assign(baseClient, {
   channel: (_name: string) => createPollChannel(),
   removeChannel: (channel: PollChannel) => {
     channels.get(channel)?.();
@@ -123,20 +123,20 @@ export const supabase = Object.assign(baseClient, {
   functions,
 });
 
-export const isSupabaseConfigured = isNeonConfigured;
+export const isNeonConfigured = isNeonConfigured;
 
-export async function getSupabaseSession() {
-  const { data, error } = await supabase.auth.getSession();
+export async function getNeonSession() {
+  const { data, error } = await neonClient.auth.getSession();
   if (error) throw error;
   return data.session;
 }
 
 export async function signInWithPassword(email: string, password: string) {
-  return supabase.auth.signInWithPassword({ email, password });
+  return neonClient.auth.signInWithPassword({ email, password });
 }
 
 export async function signUpWithPassword(email: string, password: string) {
-  return supabase.auth.signUp({ email, password });
+  return neonClient.auth.signUp({ email, password });
 }
 
 export async function verifyNeonEmailOtp(email: string, token: string) {
@@ -155,7 +155,7 @@ export async function resendNeonEmailVerification(email: string) {
   });
 }
 
-export async function signOutSupabase() {
-  const { error } = await supabase.auth.signOut();
+export async function signOutNeon() {
+  const { error } = await neonClient.auth.signOut();
   if (error) throw error;
 }
