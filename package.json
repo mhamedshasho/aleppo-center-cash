@@ -71,7 +71,8 @@
     "@capacitor/core": "^7.4.4",
     "@capacitor/local-notifications": "^7.0.2",
     "@capacitor/android": "^7.4.4",
-    "onesignal-cordova-plugin": "^5.2.14"
+    "onesignal-cordova-plugin": "^5.2.14",
+    "@neon/neon-js": "^0.10.3"
   },
   "devDependencies": {
     "@builder.io/vite-plugin-jsx-loc": "^0.1.1",
