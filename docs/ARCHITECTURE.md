@@ -18,7 +18,7 @@ React + TypeScript
        +-- client-side polling for cross-device updates
 ```
 
-Neon is the active authentication and database provider. The application does not require a Supabase project, Supabase URL, Supabase API key, or Supabase Edge Function deployment.
+Neon is the active authentication and database provider. The application does not require a legacy database provider project, legacy database provider URL, legacy database provider API key, or legacy database provider Edge Function deployment.
 
 The browser is a synchronization client. PostgreSQL is the accounting source of truth. Accounting writes require an active internet connection.
 
