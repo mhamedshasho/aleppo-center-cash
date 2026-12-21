@@ -16,7 +16,7 @@ Aleppo Center Cash is a React + TypeScript accounting application. Neon Auth man
 
 ## Provider boundary
 
-The application connects to Neon endpoints only. The Neon JavaScript SDK currently exposes a PostgREST-compatible Data API adapter; its module name contains the word `supabase` for API compatibility, but this does not connect to a Supabase project or use Supabase credentials. Authentication is handled separately by the official Neon Auth client.
+The application connects to Neon endpoints only. The Neon JavaScript SDK exposes its native Data API adapter. Authentication is handled separately by the official Neon Auth client.
 
 ## Authentication
 
