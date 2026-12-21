@@ -180,7 +180,9 @@ export async function refreshNeonSession() {
   return getNeonSession();
 }
 
-export function onNeonAuthStateChange(callback: (event: string, session: unknown) => void) {
+export type NeonSession = Awaited<ReturnType<typeof getNeonSession>>;
+
+export function onNeonAuthStateChange(callback: (event: string, session: NeonSession) => void) {
   let active = true;
   let previous = "";
   const checkSession = async (initial = false) => {
