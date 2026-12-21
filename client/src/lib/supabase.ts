@@ -116,7 +116,6 @@ export const supabase = Object.assign(baseClient, {
 });
 
 export const isSupabaseConfigured = isNeonConfigured;
-export const isGoogleOAuthConfigured = import.meta.env.VITE_GOOGLE_OAUTH_ENABLED === "true";
 
 export async function getSupabaseSession() {
   const { data, error } = await supabase.auth.getSession();
@@ -130,21 +129,6 @@ export async function signInWithPassword(email: string, password: string) {
 
 export async function signUpWithPassword(email: string, password: string) {
   return supabase.auth.signUp({ email, password });
-}
-
-export async function signInWithGoogle() {
-  const redirectTo = new URL("/", window.location.origin).toString();
-  const result = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo, skipBrowserRedirect: true },
-  });
-  if (result.error) return result;
-  const authorizationUrl = result.data?.url;
-  if (!authorizationUrl) {
-    return { data: result.data, error: new Error("لم يُرجع خادم المصادقة رابط متابعة Google. تحقق من إعداد OAuth في Neon.") };
-  }
-  window.location.assign(authorizationUrl);
-  return result;
 }
 
 export async function verifyNeonEmailOtp(email: string, token: string, type: "signup" | "email" = "signup") {
