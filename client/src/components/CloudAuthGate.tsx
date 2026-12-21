@@ -227,7 +227,7 @@ export default function CloudAuthGate() {
     };
   }, [session?.user.id, routeSlug]);
 
-  // Load the shared lock mode from Supabase for the currently selected workspace.
+  // Load the shared lock mode from Neon for the currently selected workspace.
   // Its secret hash never leaves the database; only the mode is returned here.
   useEffect(() => {
     if (!session || !supabase || !pendingWorkspace) {
@@ -513,7 +513,7 @@ export default function CloudAuthGate() {
   };
 
   if (loading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نجهّز الدخول…</div>;
-  if (!isSupabaseConfigured || !supabase) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Neon غير مهيأ. الوضع المحلي غير متاح.</span></main>;
+  if (!isNeonConfigured || !supabase) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Neon غير مهيأ. الوضع المحلي غير متاح.</span></main>;
   if (session && workspace) return (
     <Home
       cloudUser={session.user}
