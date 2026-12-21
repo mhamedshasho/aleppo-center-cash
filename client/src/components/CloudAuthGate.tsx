@@ -137,7 +137,7 @@ export default function CloudAuthGate() {
   }, []);
 
   useEffect(() => {
-    if (!session || !supabase) {
+    if (!session || !supabase || awaitingEmailVerification) {
       setWorkspace(null);
       setWorkspaceLoading(false);
       return;
@@ -229,7 +229,7 @@ export default function CloudAuthGate() {
     return () => {
       active = false;
     };
-  }, [session?.user.id, routeSlug]);
+  }, [session?.user.id, routeSlug, awaitingEmailVerification]);
 
   // Load the shared lock mode from Supabase for the currently selected workspace.
   // Its secret hash never leaves the database; only the mode is returned here.
@@ -366,7 +366,7 @@ export default function CloudAuthGate() {
         ? await signInWithPassword(cleanEmail, password)
         : await signUpWithPassword(cleanEmail, password);
       if (result.error) throw result.error;
-      if (mode === "signup" && !result.data.session) {
+      if (mode === "signup") {\n        setVerificationCode("");
         setAwaitingEmailVerification(true);
         const cooldown = Date.now() + 60 * 1000;
         signupCooldownUntilMemory = cooldown;
@@ -552,7 +552,7 @@ export default function CloudAuthGate() {
 
   if (loading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نجهّز الدخول…</div>;
   if (!isSupabaseConfigured || !supabase) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Supabase غير مهيأ. الوضع المحلي غير متاح.</span></main>;
-  if (session && workspace) return (
+  if (session && !awaitingEmailVerification && workspace) return (
     <Home
       cloudUser={session.user}
       cloudWorkspace={workspace}
@@ -628,13 +628,13 @@ export default function CloudAuthGate() {
       }}
     />
   );
-  if (session && workspaceLoading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نتحقق من مساحة المحل…</div>;
+  if (session && !awaitingEmailVerification && workspaceLoading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نتحقق من مساحة المحل…</div>;
 
-  if (session && pendingWorkspace && (pendingLockLoading || pendingLockConfigWorkspaceId !== pendingWorkspace.id) && !pendingLockError) {
+  if (session && !awaitingEmailVerification && pendingWorkspace && (pendingLockLoading || pendingLockConfigWorkspaceId !== pendingWorkspace.id) && !pendingLockError) {
     return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نحمّل طريقة قفل مساحة العمل من الخادم…</div>;
   }
 
-  if (session && pendingWorkspace && pendingLockError) {
+  if (session && !awaitingEmailVerification && pendingWorkspace && pendingLockError) {
     return (
       <main className="login-shell" dir="rtl">
         <section className="login-card">
@@ -648,7 +648,7 @@ export default function CloudAuthGate() {
     );
   }
 
-  if (session && pendingWorkspace) {
+  if (session && !awaitingEmailVerification && pendingWorkspace) {
     return (
       <main className="login-shell" dir="rtl">
         <div className="login-ambient ambient-one" /><div className="login-ambient ambient-two" />
@@ -706,7 +706,7 @@ export default function CloudAuthGate() {
     );
   }
 
-  if (session && !workspace) {
+  if (session && !awaitingEmailVerification && !workspace) {
     return (
       <main className="login-shell" dir="rtl">
         <section className="login-card onboarding-card">
