@@ -37,19 +37,19 @@ function createPollChannel(): PollChannel {
         const current = new Map<string, Record<string, unknown>>();
         for (const row of data as Record<string, unknown>[]) current.set(rowKey(row), row);
         if (emit) {
-          for (const [key, row] of current) {
+          Array.from(current.entries()).forEach(([key, row]) => {
             const previous = listener.previous.get(key);
             const eventType = previous ? "UPDATE" : "INSERT";
             if ((!previous || JSON.stringify(previous) !== JSON.stringify(row)) &&
                 (listener.config.event === "*" || listener.config.event === eventType)) {
               listener.callback({ eventType, new: row, old: previous ?? {} });
             }
-          }
-          for (const [key, row] of listener.previous) {
+          });
+          Array.from(listener.previous.entries()).forEach(([key, row]) => {
             if (!current.has(key) && (listener.config.event === "*" || listener.config.event === "DELETE")) {
               listener.callback({ eventType: "DELETE", new: {}, old: row });
             }
-          }
+          });
         }
         listener.previous = current;
       } catch (error) {
