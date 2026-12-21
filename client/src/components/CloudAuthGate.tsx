@@ -13,6 +13,7 @@ import {
   signUpWithPassword,
   signInWithGoogle,
   verifyNeonEmailOtp,
+  isGoogleOAuthConfigured,
   supabase,
 } from "@/lib/supabase";
 
@@ -84,6 +85,7 @@ export default function CloudAuthGate() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
+  const [verificationType, setVerificationType] = useState<"signup" | "email">("signup");
   const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState("");
@@ -368,6 +370,7 @@ export default function CloudAuthGate() {
       if (result.error) throw result.error;
       if (mode === "signup") {
         setVerificationCode("");
+        setVerificationType("signup");
         setAwaitingEmailVerification(true);
         const cooldown = Date.now() + 60 * 1000;
         signupCooldownUntilMemory = cooldown;
@@ -386,7 +389,15 @@ export default function CloudAuthGate() {
           setSignupCooldownUntil(cooldown);
         }
       }
-      toast.error(getAuthErrorMessage(error, mode));
+      const rawMessage = error instanceof Error ? error.message.toLowerCase() : String(error ?? "").toLowerCase();
+      if (mode === "login" && (rawMessage.includes("email not confirmed") || rawMessage.includes("email is not verified") || rawMessage.includes("verification required"))) {
+        setVerificationType("email");
+        setVerificationCode("");
+        setAwaitingEmailVerification(true);
+        toast.info("هذا البريد يحتاج تأكيداً. أدخل رمز التحقق الذي أرسله الخادم إلى بريدك.");
+      } else {
+        toast.error(getAuthErrorMessage(error, mode));
+      }
     } finally {
       setBusy(false);
     }
@@ -401,7 +412,7 @@ export default function CloudAuthGate() {
     }
     setBusy(true);
     try {
-      const result = await verifyNeonEmailOtp(cleanEmail, code);
+      const result = await verifyNeonEmailOtp(cleanEmail, code, verificationType);
       if (result.error) throw result.error;
       setAwaitingEmailVerification(false);
       setVerificationCode("");
@@ -417,6 +428,10 @@ export default function CloudAuthGate() {
   const submitGoogleAuth = async () => {
     setBusy(true);
     try {
+      if (!isGoogleOAuthConfigured) {
+        toast.error("تسجيل Google غير مفعّل على الخادم بعد. استخدم البريد وكلمة المرور حالياً.");
+        return;
+      }
       const { error } = await signInWithGoogle();
       if (error) throw error;
     } catch (error) {
@@ -740,7 +755,7 @@ export default function CloudAuthGate() {
         <p className="login-copy">دخول آمن لصاحب المحل وشريكه، مع نفس الحسابات وتحديثات مباشرة.</p>
         {!awaitingEmailVerification ? <>
           <div className="auth-tabs"><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}><LogIn size={15} /> تسجيل الدخول</button><button className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}><UserPlus size={15} /> حساب جديد</button></div>
-          <button type="button" className="secondary-btn full google-auth-btn" disabled={busy} onClick={() => void submitGoogleAuth()}><span className="google-auth-mark">G</span> المتابعة باستخدام Google</button>
+          <button type="button" className="secondary-btn full google-auth-btn" disabled={busy || !isGoogleOAuthConfigured} onClick={() => void submitGoogleAuth()}><span className="google-auth-mark">G</span> المتابعة باستخدام Google</button>{!isGoogleOAuthConfigured && <p className="login-copy auth-provider-note">تسجيل Google غير متاح مؤقتاً لأن إعدادات OAuth الخاصة بالتطبيق غير مكتملة. يمكنك الدخول بالبريد وكلمة المرور.</p>}
           <div className="login-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
           <label className="field-label" htmlFor="auth-email">البريد الإلكتروني</label>
           <div className="key-input-wrap"><input id="auth-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" dir="ltr" autoComplete="email" /></div>
