@@ -19,12 +19,18 @@ import { initializeOneSignal } from "./lib/oneSignal";
 type NavigationOptions = { replace?: boolean };
 function useAppLocation(): [string, (to: string, options?: NavigationOptions) => void] {
   const isDesktopFile = window.location.protocol === "file:";
+  const basePath = import.meta.env.BASE_URL.replace(/\\/+$/, "");
   const readLocation = () => {
     if (isDesktopFile) {
       const hash = window.location.hash.replace(/^#/, "");
       return hash ? decodeURIComponent(hash) : "/";
     }
-    return window.location.pathname || "/";
+    const pathname = window.location.pathname || "/";
+    if (basePath && basePath !== "." && pathname.startsWith(basePath)) {
+      const remainder = pathname.slice(basePath.length);
+      return remainder ? (remainder.startsWith("/") ? remainder : "/" + remainder) : "/";
+    }
+    return pathname;
   };
   const [location, setLocationState] = useState(readLocation);
   useEffect(() => {
@@ -40,9 +46,13 @@ function useAppLocation(): [string, (to: string, options?: NavigationOptions) =>
       else window.location.hash = next;
       return;
     }
-    if (options?.replace) window.history.replaceState({}, "", to);
-    else window.history.pushState({}, "", to);
-    setLocationState(to);
+    const normalized = to.startsWith("/") ? to : "/" + to;
+    const target = basePath && basePath !== "."
+      ? basePath + (normalized === "/" ? "/" : normalized)
+      : normalized;
+    if (options?.replace) window.history.replaceState({}, "", target);
+    else window.history.pushState({}, "", target);
+    setLocationState(normalized);
   };
   return [location, navigate];
 }
