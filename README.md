@@ -99,7 +99,7 @@ React + TypeScript + Vite
 
 ## Security
 
-- Neon Data API and Auth endpoints is used by the client.
+- The client uses Neon Data API and Neon Auth endpoints.
 - Database access is protected by RLS.
 - Workspace membership is required.
 - Sensitive server operations run through Edge Functions.
@@ -111,7 +111,7 @@ Never commit secrets, database passwords, service-role keys, access tokens, or p
 
 ## Development
 
-Requirements: Node.js, pnpm 10.x, and a Neon project.
+Requirements: Node.js, pnpm 10.x, and access to the configured Neon project.
 
 ```bash
 pnpm install
