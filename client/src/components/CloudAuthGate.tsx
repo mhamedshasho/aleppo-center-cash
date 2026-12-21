@@ -153,7 +153,7 @@ export default function CloudAuthGate() {
     }
     let active = true;
     setAccessLoading(true); setAccessError(false);
-    void neonClient.rpc("get_my_app_access").then(({ data, error }) => {
+    void Promise.resolve(neonClient.rpc("get_my_app_access")).then(({ data, error }) => {
       if (error) throw error;
       if (active) { setAppAccess(data as AppAccess); setAccessError(false); }
     }).catch((error) => {
