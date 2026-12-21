@@ -1,104 +1,146 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@neon/neon-js/supabase";
 
-const configuredSupabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const configuredSupabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const databaseUrl =
+  (import.meta.env.VITE_NEON_DATABASE_URL as string | undefined) ||
+  "https://ep-patient-butterfly-bgfm8hsc.c-9.eu-central-1.aws.neon.tech/neondb";
 
-// The publishable key is intentionally safe for client-side applications.
-// Keeping these fallbacks makes the standalone Android build use the same
-// Supabase project as the Vercel deployment even when CI has no Vercel env vars.
-const supabaseUrl =
-  configuredSupabaseUrl || "https://xjiugcycrmthmaclvcwx.supabase.co";
-const supabasePublishableKey =
-  configuredSupabasePublishableKey ||
-  "sb_publishable_23JDaxeRSNMUBU8M4PnUZQ_cByij5q9";
+export const isNeonConfigured = Boolean(databaseUrl);
+const baseClient = createClient(databaseUrl);
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
+type ChangeEvent = "*" | "INSERT" | "UPDATE" | "DELETE";
+type ChangeConfig = { event?: ChangeEvent; schema?: string; table: string; filter?: string };
+type ChangePayload = { eventType: "INSERT" | "UPDATE" | "DELETE"; new: Record<string, unknown>; old: Record<string, unknown> };
+type Listener = { config: ChangeConfig; callback: (payload: ChangePayload) => void; previous: Map<string, Record<string, unknown>> };
+type PollChannel = {
+  on: (type: "postgres_changes", config: ChangeConfig, callback: (payload: ChangePayload) => void) => PollChannel;
+  subscribe: () => PollChannel;
+  stop: () => void;
+};
 
-const nativeFetch = globalThis.fetch.bind(globalThis);
-const mutationCooldownMs = 3000;
-const pendingMutations = new Map<string, Promise<Response>>();
-const recentMutations = new Map<string, { expiresAt: number; response: Response }>();
+const channels = new Map<PollChannel, () => void>();
+const rowKey = (row: Record<string, unknown>) => String(row.id ?? row.workspace_id ?? row.user_id ?? JSON.stringify(row));
 
-async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-  const body = init?.body;
-  if (
-    !requestUrl.includes("/rest/v1/") ||
-    !["POST", "PATCH", "PUT", "DELETE"].includes(method) ||
-    typeof body !== "string" ||
-    body.length > 16000
-  ) {
-    return nativeFetch(input, init);
-  }
-
-  const authorization = new Headers(init?.headers).get("Authorization") ?? "";
-  const key = method + ":" + requestUrl + ":" + authorization + ":" + body;
-  const now = Date.now();
-
-  Array.from(recentMutations.entries()).forEach(([cachedKey, cached]) => {
-    if (cached.expiresAt <= now) recentMutations.delete(cachedKey);
-  });
-
-  const cached = recentMutations.get(key);
-  if (cached && cached.expiresAt > now) return cached.response.clone();
-
-  const pending = pendingMutations.get(key);
-  if (pending) return (await pending).clone();
-
-  const request = nativeFetch(input, init).then((response) => {
-    if (response.ok) {
-      if (recentMutations.size >= 100) {
-        const oldestKey = recentMutations.keys().next().value;
-        if (oldestKey) recentMutations.delete(oldestKey);
+function createPollChannel(): PollChannel {
+  const listeners: Listener[] = [];
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let active = false;
+  const poll = async (emit: boolean) => {
+    for (const listener of listeners) {
+      try {
+        let query = baseClient.from(listener.config.table).select("*");
+        const match = listener.config.filter?.match(/^([a-zA-Z0-9_]+)=eq\.(.+)$/);
+        if (match) query = query.eq(match[1], match[2]);
+        const { data, error } = await query.limit(listener.config.table === "audit_log" ? 100 : 250);
+        if (error || !Array.isArray(data)) continue;
+        const current = new Map<string, Record<string, unknown>>();
+        for (const row of data as Record<string, unknown>[]) current.set(rowKey(row), row);
+        if (emit) {
+          for (const [key, row] of current) {
+            const previous = listener.previous.get(key);
+            const eventType = previous ? "UPDATE" : "INSERT";
+            if ((!previous || JSON.stringify(previous) !== JSON.stringify(row)) &&
+                (listener.config.event === "*" || listener.config.event === eventType)) {
+              listener.callback({ eventType, new: row, old: previous ?? {} });
+            }
+          }
+          for (const [key, row] of listener.previous) {
+            if (!current.has(key) && (listener.config.event === "*" || listener.config.event === "DELETE")) {
+              listener.callback({ eventType: "DELETE", new: {}, old: row });
+            }
+          }
+        }
+        listener.previous = current;
+      } catch (error) {
+        console.warn("[AleppoCenterCash] Neon polling failed", error);
       }
-      recentMutations.set(key, {
-        expiresAt: Date.now() + mutationCooldownMs,
-        response: response.clone(),
-      });
     }
-    return response;
-  }).finally(() => {
-    pendingMutations.delete(key);
-  });
-
-  pendingMutations.set(key, request);
-  return request;
+  };
+  const channel: PollChannel = {
+    on(type, config, callback) {
+      if (type === "postgres_changes") listeners.push({ config, callback, previous: new Map() });
+      return channel;
+    },
+    subscribe() {
+      if (!active) {
+        active = true;
+        void poll(false);
+        timer = setInterval(() => void poll(true), 5000);
+      }
+      return channel;
+    },
+    stop() {
+      active = false;
+      if (timer) clearInterval(timer);
+      timer = undefined;
+    },
+  };
+  channels.set(channel, () => channel.stop());
+  return channel;
 }
 
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabasePublishableKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-      global: { fetch: guardedSupabaseFetch },
-      realtime: {
-        params: { eventsPerSecond: 10 },
-      },
-    })
-  : null;
+const functions = {
+  invoke: async (name: string, options?: { body?: Record<string, unknown> }) => {
+    if (name === "push-notification") {
+      return { data: null, error: new Error("Remote push delivery is not configured on Neon yet") };
+    }
+    if (name !== "workspace-backup") {
+      return { data: null, error: new Error("Unsupported server function") };
+    }
+    const body = options?.body ?? {};
+    const workspaceId = String(body.workspaceId ?? "");
+    const action = String(body.action ?? "");
+    const calls: Record<string, { name: string; args: Record<string, unknown> }> = {
+      backup: { name: "create_workspace_backup", args: { target_workspace: workspaceId } },
+      export: { name: "export_workspace_snapshot", args: { target_workspace: workspaceId } },
+      restore: { name: "restore_workspace_backup", args: { target_workspace: workspaceId, candidate_password: body.password } },
+      set_password: { name: "set_workspace_restore_password", args: { target_workspace: workspaceId, new_password: body.password } },
+      restore_file: { name: "restore_workspace_snapshot", args: { target_workspace: workspaceId, candidate_password: body.password, snapshot: body.snapshot } },
+    };
+    const call = calls[action];
+    if (!call) return { data: null, error: new Error("Unsupported backup action") };
+    const { data, error } = await baseClient.rpc(call.name, call.args);
+    return { data, error };
+  },
+};
+
+export const supabase = Object.assign(baseClient, {
+  channel: (_name: string) => createPollChannel(),
+  removeChannel: (channel: PollChannel) => {
+    channels.get(channel)?.();
+    channels.delete(channel);
+    return Promise.resolve("ok");
+  },
+  functions,
+});
+
+export const isSupabaseConfigured = isNeonConfigured;
 
 export async function getSupabaseSession() {
-  if (!supabase) return null;
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
   return data.session;
 }
 
 export async function signInWithPassword(email: string, password: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
   return supabase.auth.signInWithPassword({ email, password });
 }
 
 export async function signUpWithPassword(email: string, password: string) {
-  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
   return supabase.auth.signUp({ email, password });
 }
 
+export async function signInWithGoogle() {
+  return supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin },
+  });
+}
+
+export async function verifyNeonEmailOtp(email: string, token: string) {
+  return supabase.auth.verifyOtp({ email, token, type: "signup" });
+}
+
 export async function signOutSupabase() {
-  if (!supabase) return;
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
