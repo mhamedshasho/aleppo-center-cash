@@ -1,6 +1,8 @@
 name: Build APK and Windows EXE Release
 
 on:
+  push:
+    branches: ["neon-auth-data-api"]
   workflow_dispatch:
     inputs:
       tag_name:
