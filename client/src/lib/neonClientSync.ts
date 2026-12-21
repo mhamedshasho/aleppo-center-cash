@@ -289,7 +289,7 @@ async function pushPayment(
     workspace_id: workspaceId,
     account_id: accountRemoteId,
     name: payment.name.trim(),
-    amount_minor: Math.round(payment.amount),
+    amount_minor: Math.round(payment.amount * (payment.currency === "USD" ? 100 : 1)),
     currency: payment.currency,
     payment_type: payment.type,
     occurred_on: payment.date,
