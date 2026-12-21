@@ -7,13 +7,13 @@ import { toast } from "sonner";
 import Home from "@/pages/Home";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
 import {
-  getSupabaseSession,
-  isSupabaseConfigured,
+  getNeonSession,
+  isNeonConfigured,
   signInWithPassword,
   signUpWithPassword,
   verifyNeonEmailOtp,
   resendNeonEmailVerification,
-  supabase,
+  neonClient,
 } from "@/lib/supabase";
 
 type Mode = "login" | "signup";
@@ -66,7 +66,7 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
 }
 
 export default function CloudAuthGate() {
-  const [session, setSession] = useState<Awaited<ReturnType<typeof getSupabaseSession>>>(null);
+  const [session, setSession] = useState<Awaited<ReturnType<typeof getNeonSession>>>(null);
   const [workspace, setWorkspace] = useState<WorkspaceState>(null);
   const [availableWorkspaces, setAvailableWorkspaces] = useState<WorkspaceOption[]>([]);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceState>(null);
@@ -115,11 +115,11 @@ export default function CloudAuthGate() {
 
   useEffect(() => {
     let active = true;
-    if (!supabase) {
+    if (!neonClient) {
       setLoading(false);
       return;
     }
-    void getSupabaseSession().then((current) => {
+    void getNeonSession().then((current) => {
       if (active) {
         setSession(current);
         setLoading(false);
@@ -127,7 +127,7 @@ export default function CloudAuthGate() {
     }).catch(() => {
       if (active) setLoading(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data } = neonClient.auth.onAuthStateChange((_event, nextSession) => {
       if (active) setSession(nextSession);
     });
     return () => {
@@ -137,13 +137,13 @@ export default function CloudAuthGate() {
   }, []);
 
   useEffect(() => {
-    if (!session || !supabase || awaitingEmailVerification) {
+    if (!session || !neonClient || awaitingEmailVerification) {
       setWorkspace(null);
       setWorkspaceLoading(false);
       return;
     }
 
-    const client = supabase;
+    const client = neonClient;
     let active = true;
     if (routeSlug && workspaceUnlockInProgressRef.current) return;
     setWorkspace(null);
@@ -231,10 +231,10 @@ export default function CloudAuthGate() {
     };
   }, [session?.user.id, routeSlug, awaitingEmailVerification]);
 
-  // Load the shared lock mode from Supabase for the currently selected workspace.
+  // Load the shared lock mode from Neon for the currently selected workspace.
   // Its secret hash never leaves the database; only the mode is returned here.
   useEffect(() => {
-    if (!session || !supabase || !pendingWorkspace) {
+    if (!session || !neonClient || !pendingWorkspace) {
       setPendingLockConfig(null);
       setPendingLockConfigWorkspaceId(null);
       setPendingLockLoading(false);
@@ -251,7 +251,7 @@ export default function CloudAuthGate() {
 
     const loadLock = async () => {
       try {
-        const { data, error } = await supabase!.rpc("get_workspace_lock_config", {
+        const { data, error } = await neonClient!.rpc("get_workspace_lock_config", {
           target_workspace: pendingWorkspace.id,
         });
         if (error) throw error;
@@ -286,12 +286,12 @@ export default function CloudAuthGate() {
   // When the owner changes the shared lock, return every currently open member
   // session to the workspace gate; removing the lock opens pending members directly.
   useEffect(() => {
-    if (!session || !supabase) return;
+    if (!session || !neonClient) return;
     const watchedWorkspace = workspace ?? pendingWorkspace;
     if (!watchedWorkspace) return;
 
     const workspaceId = watchedWorkspace.id;
-    const channel = supabase
+    const channel = neonClient
       .channel("workspace-lock-enforcement-" + workspaceId)
       .on("postgres_changes", {
         event: "*",
@@ -339,7 +339,7 @@ export default function CloudAuthGate() {
       .subscribe();
 
     return () => {
-      void supabase?.removeChannel(channel);
+      void neonClient?.removeChannel(channel);
     };
   }, [session?.user.id, workspace?.id, pendingWorkspace?.id]);
 
@@ -430,7 +430,7 @@ export default function CloudAuthGate() {
       if (result.error) throw result.error;
       setAwaitingEmailVerification(false);
       setVerificationCode("");
-      setSession(await getSupabaseSession());
+      setSession(await getNeonSession());
       toast.success("تم تأكيد البريد وتسجيل الدخول بنجاح.");
     } catch (error) {
       toast.error(getAuthErrorMessage(error, "signup"));
@@ -440,16 +440,16 @@ export default function CloudAuthGate() {
   };
 
   const createWorkspace = async () => {
-    if (!supabase || !workspaceName.trim() || !session) return;
+    if (!neonClient || !workspaceName.trim() || !session) return;
     setBusy(true);
     try {
-      const { data, error } = await supabase.rpc("create_workspace", {
+      const { data, error } = await neonClient.rpc("create_workspace", {
         workspace_name: workspaceName.trim(),
         display_name: displayName.trim(),
       });
       if (error) throw error;
 
-      const { data: membership, error: membershipError } = await supabase
+      const { data: membership, error: membershipError } = await neonClient
         .from("workspace_members")
         .select("workspace_id, role, workspaces(name, slug)")
         .eq("user_id", session.user.id)
@@ -482,7 +482,7 @@ export default function CloudAuthGate() {
   };
 
   const enterWorkspace = async () => {
-    if (!supabase || !session || !pendingWorkspace || pendingLockLoading || pendingLockError || !pendingLockConfig || pendingLockConfigWorkspaceId !== pendingWorkspace.id) return;
+    if (!neonClient || !session || !pendingWorkspace || pendingLockLoading || pendingLockError || !pendingLockConfig || pendingLockConfigWorkspaceId !== pendingWorkspace.id) return;
     const targetWorkspace = pendingWorkspace;
     const lockConfig = pendingLockConfig;
     if (lockConfig.configured && !workspacePassword) return;
@@ -490,7 +490,7 @@ export default function CloudAuthGate() {
     setBusy(true);
     try {
       if (lockConfig?.configured) {
-        const { data, error } = await supabase.rpc("verify_workspace_lock", {
+        const { data, error } = await neonClient.rpc("verify_workspace_lock", {
           target_workspace: targetWorkspace.id,
           provided_credential: workspacePassword,
         });
@@ -527,13 +527,13 @@ export default function CloudAuthGate() {
 
   const joinWorkspace = async (requestedWorkspaceId?: string) => {
     const targetId = (requestedWorkspaceId ?? workspaceId).trim();
-    if (!supabase || !targetId || !session) return;
+    if (!neonClient || !targetId || !session) return;
     setBusy(true);
     try {
-      const { data, error } = await supabase.rpc("join_workspace", { target_workspace: targetId });
+      const { data, error } = await neonClient.rpc("join_workspace", { target_workspace: targetId });
       if (error) throw error;
 
-      const { data: membership, error: membershipError } = await supabase
+      const { data: membership, error: membershipError } = await neonClient
         .from("workspace_members")
         .select("workspace_id, role, workspaces(name, slug)")
         .eq("user_id", session?.user.id ?? "")
@@ -566,7 +566,7 @@ export default function CloudAuthGate() {
   };
 
   if (loading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نجهّز الدخول…</div>;
-  if (!isSupabaseConfigured || !supabase) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Supabase غير مهيأ. الوضع المحلي غير متاح.</span></main>;
+  if (!isNeonConfigured || !neonClient) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Neon غير مهيأ. الوضع المحلي غير متاح.</span></main>;
   if (session && !awaitingEmailVerification && workspace) return (
     <Home
       cloudUser={session.user}
@@ -583,12 +583,12 @@ export default function CloudAuthGate() {
         await joinWorkspace(targetId);
       }}
       onDeleteWorkspace={async () => {
-        if (!supabase || !workspace) return;
+        if (!neonClient || !workspace) return;
         setBusy(true);
         try {
-          const { error } = await supabase.rpc("delete_my_workspace", { target_workspace: workspace.id });
+          const { error } = await neonClient.rpc("delete_my_workspace", { target_workspace: workspace.id });
           if (error) throw error;
-          await supabase.auth.refreshSession();
+          await neonClient.auth.refreshSession();
           toast.success("انحذفت مساحة العمل نهائياً");
           setWorkspace(null);
           setPendingWorkspace(null);
@@ -604,15 +604,15 @@ export default function CloudAuthGate() {
       onCreateWorkspace={async (name) => {
         setWorkspaceName(name);
         await (async () => {
-          if (!supabase || !session) return;
+          if (!neonClient || !session) return;
           setBusy(true);
           try {
-            const { data, error } = await supabase.rpc("create_workspace", {
+            const { data, error } = await neonClient.rpc("create_workspace", {
               workspace_name: name.trim(),
               display_name: displayName.trim(),
             });
             if (error) throw error;
-            const { data: membership, error: membershipError } = await supabase
+            const { data: membership, error: membershipError } = await neonClient
               .from("workspace_members")
               .select("workspace_id, role, workspaces(name, slug)")
               .eq("user_id", session.user.id)
@@ -657,7 +657,7 @@ export default function CloudAuthGate() {
           <h1>تعذر تحميل<br /><em>قفل المساحة</em></h1>
           <p className="login-copy">لن نتجاوز قفل مساحة العمل بدون التحقق من إعداد الخادم.</p>
           <button className="primary-btn full" onClick={() => setLockConfigRetry((value) => value + 1)}><KeyRound size={17} /> إعادة المحاولة <ArrowLeft size={17} /></button>
-          <button className="text-btn auth-signout" onClick={() => { if (supabase) void supabase.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { if (neonClient) void neonClient.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
@@ -715,7 +715,7 @@ export default function CloudAuthGate() {
             <ArrowLeft size={17} />
           </button>
           <div className="privacy-note"><KeyRound size={16} /> {pendingLockConfig?.configured ? "طريقة الدخول مشتركة ومحفوظة على الخادم لجميع أعضاء هذه المساحة." : "يلزم تسجيل الدخول بحسابك وعضوية نشطة؛ لا توجد كلمة مرور إضافية للمساحة."}</div>
-          <button className="text-btn auth-signout" onClick={() => { if (supabase) void supabase.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { if (neonClient) void neonClient.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
@@ -738,7 +738,7 @@ export default function CloudAuthGate() {
           <label className="field-label" htmlFor="workspace-id">Workspace ID</label>
           <div className="key-input-wrap"><input id="workspace-id" value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)} placeholder="الصقه هون" dir="ltr" /></div>
           <button className="secondary-btn full" disabled={busy} onClick={() => void joinWorkspace()}><UserPlus size={17} /> انضم لمساحة موجودة</button>
-          <button className="text-btn auth-signout" onClick={() => { if (supabase) void supabase.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { if (neonClient) void neonClient.auth.signOut(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
