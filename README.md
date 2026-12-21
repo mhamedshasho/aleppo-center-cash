@@ -40,7 +40,7 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - **Android APK:** [Download APK](https://github.com/mhamedshasho/aleppo-center-cash/releases/download/v1.0.160/app-release.apk)
 - **Windows Installer:** [Download latest Windows Installer](https://github.com/mhamedshasho/aleppo-center-cash/releases?q=desktop)
 - **Windows Portable:** [Download latest Windows Portable](https://github.com/mhamedshasho/aleppo-center-cash/releases?q=portable)
-- **Live Web App:** https://aleppo-center-cash.pages.dev/
+- **Live Web App:** https://mhamedshasho.github.io/aleppo-center-cash/
 - **All releases:** [Open GitHub Releases](https://github.com/mhamedshasho/aleppo-center-cash/releases)
 
 > Windows builds are x64. The Installer installs the full Electron desktop application. The Portable build is intended to run without installation.
@@ -56,7 +56,7 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - Audit/activity history
 - Workspace-based multi-user access
 - Neon Auth + PostgreSQL
-- Cloudflare Pages production hosting
+- GitHub Pages production hosting
 - Android and Windows WebViews load the live hosted application
 - Row Level Security (RLS)
 - Cross-device synchronization
@@ -81,7 +81,7 @@ SYP and USD are calculated independently and are never silently mixed.
 
 ## Architecture
 
-Production web origin: https://aleppo-center-cash.pages.dev/ (Cloudflare Pages). APK and Windows WebView clients load this hosted app rather than relying on bundled UI assets.
+Production web origin: https://mhamedshasho.github.io/aleppo-center-cash/ (GitHub Pages). APK and Windows WebView clients load this hosted app rather than relying on bundled UI assets.
 
 
 ```text
