@@ -14,7 +14,7 @@ import {
   verifyNeonEmailOtp,
   resendNeonEmailVerification,
   neonClient,
-} from "@/lib/supabase";
+} from "@/lib/neonClient";
 
 type Mode = "login" | "signup";
 type WorkspaceState = { id: string; name: string; slug: string; role: "owner" | "member" } | null;
