@@ -5,6 +5,7 @@ import type { WorkspaceOption } from "@/components/WorkspaceManager";
 import { PatternLockPad, type WorkspaceLockType } from "@/components/WorkspaceLockInput";
 import { toast } from "sonner";
 import Home from "@/pages/Home";
+import AdminDashboard from "@/components/AdminDashboard";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
 import {
   getNeonSession,
@@ -22,6 +23,7 @@ import {
 type Mode = "login" | "signup";
 type WorkspaceState = { id: string; name: string; slug: string; role: "owner" | "member" } | null;
 type WorkspaceLockConfig = { configured: boolean; lock_type: WorkspaceLockType; updated_at?: string | null };
+type AppAccess = { status: "pending" | "free" | "trial" | "paid" | "suspended" | "admin"; is_paid: boolean; free_slot: boolean; trial_started_at: string | null; trial_ends_at: string | null; is_admin: boolean; has_access: boolean };
 
 function parseWorkspaceLockConfig(value: unknown): WorkspaceLockConfig {
   if (value && typeof value === "object") {
@@ -70,6 +72,10 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
 
 export default function CloudAuthGate() {
   const [session, setSession] = useState<Awaited<ReturnType<typeof getNeonSession>>>(null);
+  const [appAccess, setAppAccess] = useState<AppAccess | null>(null);
+  const [accessLoading, setAccessLoading] = useState(false);
+  const [accessError, setAccessError] = useState(false);
+  const [accessRetry, setAccessRetry] = useState(0);
   const [workspace, setWorkspace] = useState<WorkspaceState>(null);
   const [availableWorkspaces, setAvailableWorkspaces] = useState<WorkspaceOption[]>([]);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceState>(null);
@@ -143,6 +149,22 @@ export default function CloudAuthGate() {
 
   useEffect(() => {
     if (!session || !neonClient || awaitingEmailVerification) {
+      setAppAccess(null); setAccessLoading(false); setAccessError(false); return;
+    }
+    let active = true;
+    setAccessLoading(true); setAccessError(false);
+    void neonClient.rpc("get_my_app_access").then(({ data, error }) => {
+      if (error) throw error;
+      if (active) { setAppAccess(data as AppAccess); setAccessError(false); }
+    }).catch((error) => {
+      console.error("[AleppoCenterCash] app access check failed", error);
+      if (active) { setAppAccess(null); setAccessError(true); }
+    }).finally(() => { if (active) setAccessLoading(false); });
+    return () => { active = false; };
+  }, [session?.user.id, awaitingEmailVerification, accessRetry]);
+
+  useEffect(() => {
+    if (!session || !neonClient || awaitingEmailVerification || !appAccess?.has_access || routeSlug === "ADMIN") {
       setWorkspace(null);
       setWorkspaceLoading(false);
       return;
@@ -255,7 +277,7 @@ export default function CloudAuthGate() {
     return () => {
       active = false;
     };
-  }, [session?.user.id, routeSlug, awaitingEmailVerification, workspaceLoadRetry]);
+  }, [session?.user.id, routeSlug, awaitingEmailVerification, workspaceLoadRetry, appAccess?.has_access]);
 
   // Load the shared lock mode from Neon for the currently selected workspace.
   // Its secret hash never leaves the database; only the mode is returned here.
@@ -701,6 +723,24 @@ export default function CloudAuthGate() {
       }}
     />
   );
+  if (session && !awaitingEmailVerification && accessLoading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نتحقق من صلاحية الحساب…</div>;
+  if (session && !awaitingEmailVerification && accessError) return (
+    <main className="login-shell" dir="rtl"><section className="login-card"><div className="brand-mark large"><KeyRound size={30} /></div><h1>تعذر التحقق من<br /><em>صلاحية الحساب</em></h1><p className="login-copy">لم نتمكن من التحقق من حالة الموافقة والاشتراك من Neon. لن نسمح بالدخول قبل اكتمال التحقق.</p><button className="primary-btn full" onClick={() => setAccessRetry((value) => value + 1)}>إعادة التحقق <ArrowLeft size={17} /></button><button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>تسجيل الخروج</button></section></main>
+  );
+  if (session && !awaitingEmailVerification && routeSlug === "ADMIN" && appAccess?.is_admin) return <AdminDashboard onBack={() => setLocation("/")} />;
+  if (session && !awaitingEmailVerification && routeSlug === "ADMIN" && !appAccess?.is_admin) return <main className="login-shell" dir="rtl"><section className="login-card"><div className="brand-mark large"><KeyRound size={30} /></div><h1>غير مصرح<br /><em>بالوصول</em></h1><p className="login-copy">لوحة الإدارة مخصصة لحساب الأدمن فقط.</p><button className="primary-btn full" onClick={() => setLocation("/")}>العودة <ArrowLeft size={17} /></button></section></main>;
+  if (session && !awaitingEmailVerification && appAccess && !appAccess.has_access) {
+    const expired = appAccess.status === "trial" && appAccess.trial_ends_at && new Date(appAccess.trial_ends_at).getTime() <= Date.now();
+    const suspended = appAccess.status === "suspended";
+    return <main className="login-shell" dir="rtl"><div className="login-ambient ambient-one" /><div className="login-ambient ambient-two" /><section className="login-card">
+      <div className="brand-mark large"><KeyRound size={30} /></div><div className="eyebrow">ALEPPO CENTER CASH <span>•</span> ACCOUNT REVIEW</div>
+      <h1>{suspended ? "تم إيقاف" : expired ? "انتهت فترة" : "حسابك بانتظار"}<br /><em>{suspended ? "الوصول" : expired ? "التجربة" : "موافقة الإدارة"}</em></h1>
+      <p className="login-copy">{suspended ? "الوصول إلى البرنامج موقوف حالياً. تواصل مع الإدارة عبر واتساب لمراجعة حالة حسابك." : expired ? "انتهت الأيام التجريبية الخمسة. تواصل مع الإدارة لتفعيل الاشتراك ومتابعة استخدام البرنامج." : "تم تسجيل حسابك بنجاح. يرجى الانتظار حتى يوافق الأدمن على دخولك، أو التواصل معه عبر واتساب."}</p>
+      {appAccess.status === "trial" && appAccess.trial_ends_at && <div className="privacy-note"><Clock3 size={16} /> نهاية التجربة: {new Date(appAccess.trial_ends_at).toLocaleString("ar-SY")}</div>}
+      <button className="primary-btn full" onClick={() => setAccessRetry((value) => value + 1)}><RefreshCw size={17} /> تحقق من الموافقة</button><button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>تسجيل الخروج</button>
+    </section></main>;
+  }
+
   if (session && !awaitingEmailVerification && workspaceLoading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نتحقق من مساحة المحل…</div>;
 
   if (session && !awaitingEmailVerification && workspaceLoadError) return (
@@ -799,6 +839,7 @@ export default function CloudAuthGate() {
           <div className="eyebrow">ALEPPO CENTER CASH <span>•</span> WORKSPACE</div>
           <h1>خلّينا نجهّز<br /><em>مساحة المحل.</em></h1>
           <p className="login-copy">حسابك جاهز. أنشئ مساحة عمل جديدة، أو اختر صراحةً إحدى المساحات التي تملك عضوية فيها.</p>
+          {appAccess?.is_admin && <button className="secondary-btn full" onClick={() => setLocation("/admin")}><ShieldCheck size={17} /> فتح لوحة إدارة الحسابات</button>}
           {availableWorkspaces.length > 0 && (
             <div className="existing-workspaces">
               <label className="field-label">مساحات العمل الحالية</label>
