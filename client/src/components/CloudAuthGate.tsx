@@ -881,6 +881,7 @@ export default function CloudAuthGate() {
       mode={mode}
       onModeChange={(nextMode) => {
         setMode(nextMode);
+        setPassword("");
         setShowPassword(false);
       }}
       email={email}
