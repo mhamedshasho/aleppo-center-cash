@@ -1,0 +1,106 @@
+.glassy-auth-scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  overflow: hidden;
+  padding: 48px 24px 72px;
+  color: #f8fafc;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(73, 78, 91, .2), transparent 38%),
+    radial-gradient(ellipse at 82% 82%, rgba(64, 69, 84, .16), transparent 42%),
+    linear-gradient(135deg, #090a0d 0%, #111319 48%, #08090c 100%);
+  font-family: inherit;
+}
+.glassy-auth-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; perspective: 900px; }
+.glassy-backdrop-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 25%, rgba(0,0,0,.62) 100%); }
+.glassy-poly { position: absolute; border: 1px solid rgba(255,255,255,.055); background: linear-gradient(135deg, rgba(255,255,255,.055), rgba(255,255,255,.006) 55%, rgba(0,0,0,.16)); box-shadow: inset 0 1px rgba(255,255,255,.04), 0 35px 100px rgba(0,0,0,.3); transform-style: preserve-3d; }
+.glassy-poly-one { width: 58vw; height: 74vh; left: -19vw; top: -19vh; clip-path: polygon(0 0, 100% 0, 73% 100%, 13% 78%); transform: rotate(-13deg) rotateY(17deg); }
+.glassy-poly-two { width: 52vw; height: 80vh; right: -17vw; bottom: -27vh; clip-path: polygon(21% 0, 100% 17%, 100% 100%, 0 79%); transform: rotate(12deg) rotateY(-16deg); }
+.glassy-poly-three { width: 35vw; height: 43vh; right: 12vw; top: -24vh; clip-path: polygon(0 0, 100% 0, 68% 100%, 18% 80%); transform: rotate(19deg); opacity: .48; }
+.glassy-poly-four { width: 32vw; height: 42vh; left: 18vw; bottom: -28vh; clip-path: polygon(20% 0, 100% 20%, 76% 100%, 0 83%); transform: rotate(-17deg); opacity: .4; }
+.glassy-auth-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: min(100%, 1000px);
+  min-height: 570px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 30px;
+  background: linear-gradient(135deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 60%), rgba(14,16,22,.58);
+  box-shadow: 0 35px 110px rgba(0,0,0,.58), inset 0 1px rgba(255,255,255,.1), 0 0 90px rgba(113,94,163,.08);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+}
+.glassy-auth-panel { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 42px clamp(28px, 5vw, 66px); }
+.glassy-form-panel { justify-content: center; background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 65%); }
+.glassy-form-panel::after { content: ""; position: absolute; top: 8%; right: 0; width: 1px; height: 84%; background: linear-gradient(transparent, rgba(255,255,255,.16), rgba(255,255,255,.04), transparent); }
+.glassy-brand { position: absolute; top: 34px; left: clamp(28px, 5vw, 66px); display: flex; align-items: center; gap: 11px; }
+.glassy-brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 11px; color: white; background: linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.035)); font-size: 17px; font-weight: 900; box-shadow: 0 7px 25px rgba(0,0,0,.25); }
+.glassy-brand-name { color: #f7f7fa; font-size: 12px; font-weight: 900; letter-spacing: .16em; }
+.glassy-brand-name small { display: block; margin-top: 3px; color: rgba(226,228,237,.48); font-size: 7px; font-weight: 700; letter-spacing: .2em; }
+.glassy-form-content { width: 100%; max-width: 360px; margin: 34px auto 0; }
+.glassy-kicker { display: flex; align-items: center; gap: 7px; color: #a99bd3; font-size: 9px; font-weight: 800; letter-spacing: .18em; }
+.glassy-heading { margin: 13px 0 8px; color: #fff; font-size: clamp(31px, 4vw, 42px); font-weight: 800; letter-spacing: -.045em; line-height: 1.08; }
+.glassy-description { max-width: 330px; margin: 0 0 28px; color: rgba(226,229,239,.58); font-size: 12px; line-height: 1.8; }
+.glassy-auth-form { display: grid; gap: 21px; }
+.glassy-field { position: relative; display: flex; align-items: center; gap: 12px; min-height: 47px; border-bottom: 1px solid rgba(255,255,255,.2); color: rgba(226,229,239,.5); transition: border-color .2s, color .2s; }
+.glassy-field:focus-within { border-color: rgba(177,151,255,.8); color: #c4b5fd; }
+.glassy-field-icon { display: grid; flex: none; place-items: center; }
+.glassy-field input { width: 100%; min-width: 0; padding: 10px 0; border: 0; outline: 0; color: #f5f5f8; background: transparent; font-size: 13px; caret-color: #c4b5fd; }
+.glassy-field input::placeholder { color: rgba(218,220,231,.38); }
+.glassy-eye-button { display: grid; flex: none; width: 30px; height: 30px; place-items: center; color: rgba(226,229,239,.48); background: transparent; cursor: pointer; }
+.glassy-eye-button:hover { color: white; }
+.glassy-primary-button, .glassy-outline-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 47px; border: 1px solid rgba(255,255,255,.23); border-radius: 999px; color: #fff; background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.045)); box-shadow: inset 0 1px rgba(255,255,255,.09), 0 12px 30px rgba(0,0,0,.2); font-size: 12px; font-weight: 800; cursor: pointer; transition: background .2s, border-color .2s, box-shadow .2s; }
+.glassy-primary-button { width: 100%; margin-top: 8px; }
+.glassy-primary-button:hover, .glassy-outline-button:hover { border-color: rgba(196,181,253,.55); background: linear-gradient(135deg, rgba(139,92,246,.23), rgba(255,255,255,.08)); box-shadow: 0 0 26px rgba(139,92,246,.16), inset 0 1px rgba(255,255,255,.12); }
+.glassy-primary-button:disabled { opacity: .55; cursor: not-allowed; }
+.glassy-spinner { animation: glassy-spin 1s linear infinite; }
+@keyframes glassy-spin { to { transform: rotate(360deg); } }
+.glassy-auth-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 24px; color: rgba(226,229,239,.48); font-size: 10px; }
+.glassy-auth-footer button, .glassy-forgot-link { padding: 0; color: #fff; background: transparent; font-size: inherit; font-weight: 800; cursor: pointer; }
+.glassy-auth-footer button:hover, .glassy-forgot-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.glassy-forgot-link { display: block; margin: 14px auto 0; color: rgba(226,229,239,.55); font-size: 10px; font-weight: 600; }
+.glassy-verification-footer { flex-direction: column; align-items: center; gap: 12px; }
+.glassy-verification-footer button { color: rgba(226,229,239,.7); }
+.glassy-security-note { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 30px; color: rgba(226,229,239,.34); font-size: 9px; }
+.glassy-welcome-panel { align-items: center; justify-content: center; overflow: hidden; text-align: center; background: radial-gradient(ellipse at 50% 40%, rgba(117,91,178,.17), transparent 54%), linear-gradient(145deg, rgba(255,255,255,.025), rgba(0,0,0,.12)); }
+.glassy-welcome-content { position: relative; z-index: 1; width: min(100%, 340px); }
+.glassy-welcome-icon { display: grid; width: 48px; height: 48px; margin: 0 auto 23px; place-items: center; border: 1px solid rgba(255,255,255,.16); border-radius: 16px; color: #d7c8ff; background: linear-gradient(145deg, rgba(167,139,250,.22), rgba(255,255,255,.045)); box-shadow: 0 0 36px rgba(139,92,246,.15); }
+.glassy-welcome-eyebrow { margin: 0 0 14px; color: rgba(196,181,253,.72); font-size: 9px; font-weight: 800; letter-spacing: .2em; }
+.glassy-welcome-content h2 { margin: 0; color: #fff; font-size: clamp(38px, 5vw, 54px); font-weight: 900; letter-spacing: -.045em; line-height: .98; }
+.glassy-welcome-copy { max-width: 290px; margin: 19px auto 26px; color: rgba(226,229,239,.59); font-size: 12px; line-height: 1.9; }
+.glassy-outline-button { min-width: 190px; padding: 0 23px; }
+.glassy-welcome-orbit { position: absolute; width: 390px; height: 390px; border: 1px solid rgba(255,255,255,.055); border-radius: 50%; pointer-events: none; }
+.glassy-orbit-one { transform: scaleX(1.25) rotate(-22deg); }
+.glassy-orbit-two { width: 270px; height: 270px; transform: scaleX(1.45) rotate(34deg); border-color: rgba(167,139,250,.09); }
+.glassy-panel-caption { position: absolute; bottom: 26px; color: rgba(226,229,239,.28); font-size: 8px; font-weight: 800; letter-spacing: .2em; }
+.glassy-panel-caption span { padding: 0 5px; color: rgba(196,181,253,.7); }
+.glassy-center-reflection { position: absolute; z-index: 3; top: -12%; left: 50%; width: 1px; height: 124%; transform: rotate(13deg); background: linear-gradient(transparent, rgba(255,255,255,.1) 28%, rgba(255,255,255,.19) 50%, rgba(255,255,255,.055) 73%, transparent); box-shadow: 0 0 12px rgba(255,255,255,.035); pointer-events: none; }
+.glassy-page-footer { position: absolute; bottom: 22px; color: rgba(226,229,239,.3); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.glassy-page-footer span { margin-inline-start: 10px; opacity: .65; }
+@media (max-width: 720px) {
+  .glassy-auth-scene { min-height: 100svh; padding: 22px 14px 58px; }
+  .glassy-auth-card { grid-template-columns: 1fr; width: min(100%, 460px); min-height: auto; border-radius: 24px; }
+  .glassy-auth-panel { padding: 30px 26px; }
+  .glassy-form-panel { min-height: 500px; }
+  .glassy-brand { top: 24px; left: 26px; }
+  .glassy-form-content { margin-top: 45px; }
+  .glassy-welcome-panel { min-height: 310px; padding: 38px 26px 52px; }
+  .glassy-welcome-content h2 { font-size: 39px; }
+  .glassy-welcome-icon { margin-bottom: 15px; }
+  .glassy-welcome-copy { margin: 12px auto 18px; }
+  .glassy-panel-caption { bottom: 17px; }
+  .glassy-form-panel::after { top: auto; right: 8%; bottom: 0; width: 84%; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.15), transparent); }
+  .glassy-center-reflection { display: none; }
+}
+@media (max-width: 380px) {
+  .glassy-auth-panel { padding-inline: 21px; }
+  .glassy-form-panel { min-height: 490px; }
+  .glassy-heading { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glassy-spinner { animation-duration: 2s; }
+}
