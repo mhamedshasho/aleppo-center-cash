@@ -123,3 +123,24 @@ a:focus-visible,
     transition: none !important;
   }
 }
+
+.main-nav button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.mobile-nav-active-indicator {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0;
+  border-radius: 12px;
+  background: currentColor;
+  opacity: .095;
+  pointer-events: none;
+}
+.main-nav button > svg,
+.main-nav button > span:not(.mobile-nav-active-indicator),
+.main-nav button > b {
+  position: relative;
+  z-index: 1;
+}
