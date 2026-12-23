@@ -1565,7 +1565,13 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
         <button className="workspace-switcher" title="إدارة مساحات العمل" onClick={() => { setShowWorkspaceManager(true); setShowMobileNav(false); }}><div className="workspace-avatar">AC</div><div><span>المساحة الحالية</span><strong>{cloudWorkspace?.name ?? "مركز حلب"}</strong><small className="workspace-id" dir="ltr">{cloudWorkspace?.id ?? "محلي"}</small></div><ChevronDown size={15} /></button>
         <div className="nav-group-label">التنقّل</div>
         <nav className="main-nav">
-          {navItems.map(({ id, label, icon: Icon }) => <button key={id} className={view === id || (id === "accounts" && view === "account") ? "active" : ""} onClick={() => { setView(id); setShowMobileNav(false); }}><Icon size={18} /><span>{label}</span>{id === "accounts" && <b>{accounts.length}</b>}</button>)}
+          {navItems.map(({ id, label, icon: Icon }) => {
+            const active = view === id || (id === "accounts" && view === "account");
+            return <motion.button key={id} className={active ? "active" : ""} onClick={() => { setView(id); setShowMobileNav(false); }} whileHover={shouldReduceMotion ? undefined : { x: -3 }} whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}>
+              {active && <motion.span className="mobile-nav-active-indicator" layoutId="mobile-nav-active" transition={{ type: "spring", stiffness: 420, damping: 34 }} aria-hidden="true" />}
+              <Icon size={18} /><span>{label}</span>{id === "accounts" && <b>{accounts.length}</b>}
+            </motion.button>;
+          })}
         </nav>
         <div className="sidebar-spacer" />
         <div className="local-card"><div className="local-card-icon"><ShieldCheck size={17} /></div><div><strong>سحابي وآمن</strong><span>البيانات محفوظة في Neon</span></div><Check size={16} className="check-icon" /></div>
