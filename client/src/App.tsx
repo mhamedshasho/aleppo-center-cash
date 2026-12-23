@@ -9,6 +9,7 @@ import CloudAuthGate from "./components/CloudAuthGate";
 import Home from "./pages/Home";
 import Credits from "./pages/Credits";
 import AdminRoute from "./components/AdminRoute";
+import LandingPage from "./pages/LandingPage";
 import "./ui-enhancements.css";
 import "./web-redesign.css";
 import "./manual-upgrade.css";
@@ -58,6 +59,7 @@ function useAppLocation(): [string, (to: string, options?: NavigationOptions) =>
 }
 function Router() {
   return (<WouterRouter hook={useAppLocation}><Switch>
+    <Route path={"/landing"} component={LandingPage} />
     <Route path={"/admin"} component={AdminRoute} />
     <Route path={"/"} component={CloudAuthGate} />
     <Route path={"/credits"} component={Credits} />
