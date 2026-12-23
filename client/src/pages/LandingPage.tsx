@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode, type MouseEvent } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
-import { ArrowDown, ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, Cloud, FileDown, Menu, Monitor, Moon, ShieldCheck, Smartphone, Users, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUpRight, BarChart3, Check, Cloud, FileDown, Menu, Moon, ShieldCheck, Wallet, X } from "lucide-react";
 import "./landing-page.css";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -13,7 +13,7 @@ const stagger = {
   visible: { transition: { staggerChildren: 0.11, delayChildren: 0.08 } },
 };
 
-function Reveal({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   return (
     <motion.div
       className={className}
@@ -33,7 +33,7 @@ function TiltCard({ children, className = "" }: { children: React.ReactNode; cla
   const y = useMotionValue(0);
   const rotateX = useSpring(useMotionValue(0), { stiffness: 180, damping: 20 });
   const rotateY = useSpring(useMotionValue(0), { stiffness: 180, damping: 20 });
-  const handleMove = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleMove = (event: MouseEvent<HTMLDivElement>) => {
     if (window.matchMedia("(hover: none)").matches) return;
     const rect = event.currentTarget.getBoundingClientRect();
     x.set((event.clientX - rect.left) / rect.width - 0.5);
