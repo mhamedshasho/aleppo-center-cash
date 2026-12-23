@@ -73,7 +73,7 @@ export default function LandingPage() {
     <div className="landing-page min-h-screen overflow-hidden bg-[#101114] text-[#f6f3f0]" dir="rtl">
       <div className="landing-grain" aria-hidden="true" />
       <header className="landing-header sticky top-0 z-50 border-b border-white/[.07] bg-[#101114]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-[78px] w-[min(1180px,calc(100%-40px))] items-center justify-between">
+        <div className="mx-auto flex h-[78px] w-[calc(100%_-_40px)] max-w-[1180px] items-center justify-between">
           <a href="/" className="flex items-center gap-3" aria-label="Aleppo Center Cash">
             <img src="/redro-mark.svg" alt="Redro" className="h-10 w-10 rounded-xl" />
             <span className="h-7 w-px bg-white/15" />
@@ -93,7 +93,7 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="landing-hero relative mx-auto grid min-h-[690px] w-[min(1180px,calc(100%-40px))] items-center gap-12 py-24 lg:grid-cols-2">
+        <section className="landing-hero relative mx-auto grid min-h-[690px] w-[calc(100%_-_40px)] max-w-[1180px] items-center gap-12 py-24 lg:grid-cols-2">
           <motion.div className="relative z-10" variants={stagger} initial="hidden" animate="visible">
             <motion.div variants={reveal} className="mb-7 flex items-center gap-3 text-xs text-white/65">
               <span className="h-2 w-2 rounded-full bg-[#ed4b52] shadow-[0_0_18px_#ed4b52]" />
@@ -152,12 +152,12 @@ export default function LandingPage() {
         </section>
 
         <section className="landing-stats border-y border-white/[.07] bg-white/[.025]">
-          <div className="mx-auto grid w-[min(1180px,calc(100%-40px))] grid-cols-2 gap-7 py-7 md:grid-cols-4">
+          <div className="mx-auto grid w-[calc(100%_-_40px)] max-w-[1180px] grid-cols-2 gap-7 py-7 md:grid-cols-4">
             {[["له / عليه", "تتبّع الدفعات"], ["SYP + USD", "فصل العملات"], ["Cloud", "مزامنة مساحة العمل"], ["Multi-device", "أجهزتك المختلفة"]].map(([value, label]) => <Reveal key={value}><b className="block text-lg font-black">{value}</b><span className="text-[10px] text-white/45">{label}</span></Reveal>)}
           </div>
         </section>
 
-        <section id="features" className="mx-auto w-[min(1180px,calc(100%-40px))] py-24 sm:py-32">
+        <section id="features" className="mx-auto w-[calc(100%_-_40px)] max-w-[1180px] py-24 sm:py-32">
           <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <Reveal><span className="landing-eyebrow">الأدوات الأساسية</span><h2 className="mt-5 text-4xl font-black leading-tight tracking-[-.05em] sm:text-6xl">إدارة يومية،<br /><span className="landing-gradient-text">دون تشتيت.</span></h2></Reveal>
             <Reveal className="max-w-sm text-xs leading-8 text-white/55">كل ما تحتاجه لمتابعة حسابات العملاء وحركة الدفعات، في تجربة واحدة تجمع بين البساطة والتنظيم.</Reveal>
@@ -177,7 +177,7 @@ export default function LandingPage() {
         </section>
 
         <section id="workflow" className="border-y border-white/[.07] bg-[#17191e] py-24 sm:py-28">
-          <div className="mx-auto grid w-[min(1180px,calc(100%-40px))] gap-12 lg:grid-cols-[.85fr_1.15fr] lg:gap-24">
+          <div className="mx-auto grid w-[calc(100%_-_40px)] max-w-[1180px] gap-12 lg:grid-cols-[.85fr_1.15fr] lg:gap-24">
             <Reveal><span className="landing-eyebrow">طريقة العمل</span><h2 className="mt-5 text-4xl font-black leading-tight tracking-[-.05em] sm:text-6xl">من الحركة اليومية<br />إلى <span className="landing-gradient-text">صورة مرتبة.</span></h2><p className="mt-5 max-w-sm text-xs leading-8 text-white/55">سير عمل مباشر يساعدك على تسجيل الدفعات ومراجعة الأرصدة دون تعقيد.</p><a href="/" className="mt-7 inline-flex items-center gap-4 text-xs font-bold text-[#ff777c]">انتقل إلى التطبيق <ArrowLeft size={17} /></a></Reveal>
             <div className="border-t border-white/10">
               {[
@@ -189,7 +189,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="platforms" className="mx-auto grid w-[min(1180px,calc(100%-40px))] items-center gap-12 py-24 sm:py-32 lg:grid-cols-2">
+        <section id="platforms" className="mx-auto grid w-[calc(100%_-_40px)] max-w-[1180px] items-center gap-12 py-24 sm:py-32 lg:grid-cols-2">
           <Reveal><span className="landing-eyebrow">أينما تعمل</span><h2 className="mt-5 text-4xl font-black leading-tight tracking-[-.05em] sm:text-6xl">تجربة واحدة،<br /><span className="landing-gradient-text">أكثر من جهاز.</span></h2><p className="mt-5 max-w-lg text-xs leading-8 text-white/55">افتح التطبيق عبر الويب، أو استخدم تطبيق Android ونسخة Windows. تعتمد تطبيقات الأجهزة على واجهة الويب المستضافة لتصل التحديثات دون الحاجة إلى إعادة تثبيت كل مرة.</p><div className="mt-8 flex flex-wrap gap-5 text-xs font-bold"><a href="/" className="border-b border-red-400/60 pb-2">نسخة الويب ↗</a><a href="https://github.com/mhamedshasho/aleppo-center-cash/releases" target="_blank" rel="noreferrer" className="border-b border-red-400/60 pb-2">التنزيلات والإصدارات ↗</a></div></Reveal>
           <Reveal className="landing-device-art relative mx-auto h-[330px] w-full max-w-[510px]">
             <div className="landing-device-ring" /><div className="landing-laptop"><div className="landing-laptop-top"><i /><i /><i /></div><div className="landing-laptop-screen"><div /><div /><div /></div></div><div className="landing-phone"><span /><i /><i /><i /></div><span className="landing-device-label label-web">WEB</span><span className="landing-device-label label-android">ANDROID</span><span className="landing-device-label label-windows">WINDOWS</span>
@@ -197,7 +197,7 @@ export default function LandingPage() {
         </section>
 
         <section id="security" className="border-y border-white/[.07] bg-[#17191e] py-24 sm:py-28">
-          <div className="mx-auto grid w-[min(1180px,calc(100%-40px))] items-center gap-10 lg:grid-cols-[.7fr_1.3fr] lg:gap-20">
+          <div className="mx-auto grid w-[calc(100%_-_40px)] max-w-[1180px] items-center gap-10 lg:grid-cols-[.7fr_1.3fr] lg:gap-20">
             <Reveal className="flex items-center justify-center"><div className="landing-security-mark"><ShieldCheck size={52} /></div></Reveal>
             <Reveal><span className="landing-eyebrow">بياناتك ومساحة عملك</span><h2 className="mt-5 text-4xl font-black leading-tight tracking-[-.05em] sm:text-6xl">تنظيم سحابي،<br /><span className="landing-gradient-text">وضوابط واضحة.</span></h2><p className="mt-5 max-w-2xl text-xs leading-8 text-white/55">يعتمد التطبيق على Neon Auth وPostgreSQL، مع عضوية مساحة العمل وسياسات وصول على مستوى الصفوف (RLS). كما تتوفر أدوات للنسخ والاستعادة، بما فيها ملفات استعادة مشفرة محلياً.</p><div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-[10px] text-white/75"><span className="flex items-center gap-2"><Check size={14} className="text-[#f05a60]" /> صلاحيات مرتبطة بعضوية مساحة العمل</span><span className="flex items-center gap-2"><Check size={14} className="text-[#f05a60]" /> مزامنة عبر Neon</span><span className="flex items-center gap-2"><Check size={14} className="text-[#f05a60]" /> ملفات استعادة مشفرة AES-GCM</span></div><small className="mt-5 block text-[9px] text-white/35">لا يصف Redro هذه البنية بأنها تشفير شامل من طرف إلى طرف.</small></Reveal>
           </div>
@@ -208,7 +208,7 @@ export default function LandingPage() {
           <Reveal><span className="landing-eyebrow justify-center">ALEPPO CENTER CASH · A REDRO PRODUCT</span><h2 className="relative mt-7 text-4xl font-black leading-tight tracking-[-.06em] sm:text-7xl">رتّب حساباتك.<br /><span className="landing-gradient-text">وخلّ الصورة أوضح.</span></h2><p className="relative mt-5 text-xs text-white/50">ابدأ من مساحة عملك، وتابع الحسابات والدفعات من واجهة واحدة.</p><a href="/" className="landing-primary-button relative mt-8 inline-flex">افتح Aleppo Center Cash <ArrowLeft size={17} /></a></Reveal>
         </section>
       </main>
-      <footer className="mx-auto flex w-[min(1180px,calc(100%-40px))] flex-wrap items-center justify-between gap-4 border-t border-white/[.08] py-6 text-[10px] text-white/40"><span>© {new Date().getFullYear()} Redro. جميع الحقوق محفوظة.</span><a href="https://github.com/mhamedshasho/aleppo-center-cash" target="_blank" rel="noreferrer" className="hover:text-white">المستودع على GitHub ↗</a></footer>
+      <footer className="mx-auto flex w-[calc(100%_-_40px)] max-w-[1180px] flex-wrap items-center justify-between gap-4 border-t border-white/[.08] py-6 text-[10px] text-white/40"><span>© {new Date().getFullYear()} Redro. جميع الحقوق محفوظة.</span><a href="https://github.com/mhamedshasho/aleppo-center-cash" target="_blank" rel="noreferrer" className="hover:text-white">المستودع على GitHub ↗</a></footer>
     </div>
   );
 }
