@@ -3,6 +3,7 @@
 @import "tw-animate-css";
 @import "./cloud-auth.css";
 @import "./workspace.css";
+@import "./interactive-motion.css";
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *, [data-theme="red"], [data-theme="red"] *, [data-theme="yellow-black"], [data-theme="yellow-black"] *));
 
