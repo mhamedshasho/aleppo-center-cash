@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 import "./GlassyLoginForm.css";
 
@@ -20,7 +20,6 @@ type GlassyLoginFormProps = {
   onVerifyEmail?: () => void;
   onResendVerification?: () => void;
   onBackFromVerification?: () => void;
-  onForgotPassword?: () => void;
 };
 
 export default function GlassyLoginForm({
@@ -38,9 +37,9 @@ export default function GlassyLoginForm({
   onVerifyEmail,
   onResendVerification,
   onBackFromVerification,
-  onForgotPassword,
 }: GlassyLoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
   const isSignup = mode === "signup";
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -61,9 +60,9 @@ export default function GlassyLoginForm({
 
       <motion.section
         className="glassy-auth-card"
-        initial={{ opacity: 0, y: 22, scale: .985 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 22, scale: .985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: .55, ease: [.22, 1, .36, 1] }}
+        transition={shouldReduceMotion ? { duration: 0 } : { duration: .55, ease: [.22, 1, .36, 1] }}
         aria-label="Redro account access"
       >
         <div className="glassy-auth-panel glassy-form-panel">
@@ -81,6 +80,10 @@ export default function GlassyLoginForm({
               exit={{ opacity: 0, x: 9 }}
               transition={{ duration: .18 }}
             >
+              <div className="glassy-mobile-welcome" aria-hidden="true">
+                <span>{isSignup ? "WELCOME TO REDRO" : "HELLO, FRIEND!"}</span>
+                <p>{isSignup ? "Your workspace is just a step away." : "Your workspace, connected."}</p>
+              </div>
               <div className="glassy-kicker"><ShieldCheck size={13} /> SECURE ACCOUNT ACCESS</div>
               <h1 className="glassy-heading">{awaitingEmailVerification ? "Verify email" : isSignup ? "Create account" : "Login"}</h1>
               <p className="glassy-description">
@@ -149,8 +152,8 @@ export default function GlassyLoginForm({
                 <motion.button
                   type="submit"
                   className="glassy-primary-button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: .98 }}
+                  whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
+                  whileTap={shouldReduceMotion ? undefined : { scale: .99 }}
                   disabled={busy || (awaitingEmailVerification && verificationCode.length !== 6)}
                 >
                   {busy ? <LoaderCircle className="glassy-spinner" size={17} /> : null}
@@ -172,11 +175,6 @@ export default function GlassyLoginForm({
                       {isSignup ? "Login" : "Sign Up"}
                     </button>
                   </div>
-                  {!isSignup && (
-                    <button type="button" className="glassy-forgot-link" onClick={onForgotPassword}>
-                      Forgot Password?
-                    </button>
-                  )}
                 </>
               )}
             </motion.div>
@@ -190,15 +188,15 @@ export default function GlassyLoginForm({
           <div className="glassy-welcome-orbit glassy-orbit-two" />
           <div className="glassy-welcome-content">
             <span className="glassy-welcome-icon"><Sparkles size={21} /></span>
-            <p className="glassy-welcome-eyebrow">YOUR WORKSPACE, CONNECTED</p>
-            <h2>HELLO,<br />FRIEND!</h2>
-            <p className="glassy-welcome-copy">Enter your personal details and start your journey with us.</p>
+            <p className="glassy-welcome-eyebrow">{isSignup ? "GOOD TO HAVE YOU BACK" : "YOUR WORKSPACE, CONNECTED"}</p>
+            <h2>{isSignup ? <>WELCOME<br />BACK!</> : <>HELLO,<br />FRIEND!</>}</h2>
+            <p className="glassy-welcome-copy">{isSignup ? "Already part of the team? Sign in and continue where you left off." : "Enter your personal details and start your journey with us."}</p>
             <motion.button
               type="button"
               className="glassy-outline-button"
               onClick={() => onModeChange(isSignup ? "login" : "signup")}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: .98 }}
+              whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: .99 }}
             >
               {isSignup ? "Back to Login" : "Create Account"} <ArrowRight size={16} />
             </motion.button>
