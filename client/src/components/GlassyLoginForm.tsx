@@ -19,6 +19,7 @@ type GlassyLoginFormProps = {
   onSubmit: () => void;
   onVerifyEmail?: () => void;
   onResendVerification?: () => void;
+  onBackFromVerification?: () => void;
   onForgotPassword?: () => void;
 };
 
@@ -36,6 +37,7 @@ export default function GlassyLoginForm({
   onSubmit,
   onVerifyEmail,
   onResendVerification,
+  onBackFromVerification,
   onForgotPassword,
 }: GlassyLoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
@@ -160,7 +162,7 @@ export default function GlassyLoginForm({
               {awaitingEmailVerification ? (
                 <div className="glassy-auth-footer glassy-verification-footer">
                   <button type="button" onClick={onResendVerification} disabled={busy}>Resend verification code</button>
-                  <button type="button" onClick={() => onModeChange("login")}>Back to login</button>
+                  <button type="button" onClick={onBackFromVerification}>Back to login</button>
                 </div>
               ) : (
                 <>
