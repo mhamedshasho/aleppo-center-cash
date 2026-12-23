@@ -26,6 +26,8 @@ function useAppLocation(): [string, (to: string, options?: NavigationOptions) =>
       const hash = window.location.hash.replace(/^#/, "");
       return hash ? decodeURIComponent(hash) : "/";
     }
+    const requestedRoute = new URLSearchParams(window.location.search).get("route");
+    if (requestedRoute === "landing") return "/landing";
     const pathname = window.location.pathname || "/";
     if (basePath && basePath !== "." && pathname.startsWith(basePath)) {
       const remainder = pathname.slice(basePath.length);
