@@ -1,0 +1,125 @@
+/* Lightweight interaction layer inspired by Aceternity, Magic UI, React Bits and Uiverse.
+   No runtime dependency; all effects respect the user's motion preference. */
+
+.desktop-nav button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.desktop-nav-active-indicator {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0;
+  border-radius: 12px;
+  background: currentColor;
+  opacity: .095;
+  pointer-events: none;
+}
+.desktop-nav button > svg,
+.desktop-nav button > span:not(.desktop-nav-active-indicator),
+.desktop-nav button > b {
+  position: relative;
+  z-index: 1;
+}
+
+.account-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: translateZ(0);
+  transition:
+    transform .24s cubic-bezier(.2,.8,.2,1),
+    box-shadow .24s ease,
+    border-color .24s ease !important;
+}
+.account-card::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(118deg, transparent 20%, rgba(255,255,255,.32) 48%, transparent 72%);
+  transform: translateX(115%);
+  transition: transform .55s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
+}
+.account-card:hover::before {
+  opacity: 1;
+  transform: translateX(-115%);
+}
+.account-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.primary-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease, filter .2s ease !important;
+}
+.primary-btn::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.22) 48%, transparent 70%);
+  transform: translateX(125%);
+  transition: transform .55s cubic-bezier(.2,.8,.2,1);
+}
+.primary-btn:hover::after { transform: translateX(-125%); }
+.primary-btn:active { transform: translateY(1px) scale(.985); }
+
+.hero-summary {
+  isolation: isolate;
+}
+.hero-summary::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -45%;
+  pointer-events: none;
+  opacity: .22;
+  background: conic-gradient(from 25deg at 50% 50%, transparent 0 24%, rgba(255,255,255,.2) 32%, transparent 42% 70%, rgba(255,255,255,.12) 80%, transparent 90%);
+  animation: redro-ambient-drift 24s linear infinite;
+}
+@keyframes redro-ambient-drift {
+  to { transform: rotate(1turn); }
+}
+
+.mini-account,
+.payment-row,
+.settings-row,
+.desktop-workspace {
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), background-color .18s ease, box-shadow .2s ease !important;
+}
+.mini-account:active,
+.payment-row:active { transform: scale(.992); }
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--ring, #e33445);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .desktop-nav button:hover { filter: brightness(1.035); }
+  .desktop-workspace:hover { box-shadow: 0 12px 30px rgba(0,0,0,.09); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-summary::before { animation: none !important; }
+  .account-card,
+  .account-card::before,
+  .primary-btn,
+  .primary-btn::after,
+  .mini-account,
+  .payment-row,
+  .settings-row,
+  .desktop-workspace {
+    animation: none !important;
+    transition: none !important;
+  }
+}
