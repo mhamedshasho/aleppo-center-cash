@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -71,6 +72,7 @@ export default function DesktopSidebar({
   onDeleteAccount,
   onLogout,
 }: Props) {
+  const reduceMotion = useReducedMotion();
   return (
     <aside className="desktop-sidebar" dir="rtl">
       <div className="desktop-brand">
@@ -78,7 +80,7 @@ export default function DesktopSidebar({
         <div><strong>Aleppo Center</strong><span>CASH BOOK</span><small className="desktop-brand-parent">A REDRO PRODUCT</small></div>
       </div>
 
-      <button className="desktop-workspace" onClick={onOpenWorkspaceManager} title="إدارة مساحات العمل">
+      <motion.button className="desktop-workspace" onClick={onOpenWorkspaceManager} title="إدارة مساحات العمل" whileHover={reduceMotion ? undefined : { y: -2 }} whileTap={reduceMotion ? undefined : { scale: 0.99 }}>
         <div className="workspace-avatar">AC</div>
         <div className="desktop-workspace-copy">
           <span>المساحة الحالية</span>
@@ -86,20 +88,23 @@ export default function DesktopSidebar({
           <small dir="ltr">{workspaceId ? workspaceId.slice(0, 12) + "…" : "—"}</small>
         </div>
         <ChevronDown size={15} />
-      </button>
+      </motion.button>
 
       <div className="desktop-nav-label">التنقّل</div>
       <nav className="desktop-nav">
         {items.map(({ id, label, icon: Icon }) => (
-          <button
+          <motion.button
             key={id}
             className={view === id || (id === "accounts" && view === "account") ? "active" : ""}
             onClick={() => onNavigate(id)}
+            whileHover={reduceMotion ? undefined : { x: -3 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.985 }}
           >
+            {(view === id || (id === "accounts" && view === "account")) && <motion.span className="desktop-nav-active-indicator" layoutId="desktop-nav-active" transition={{ type: "spring", stiffness: 420, damping: 34 }} aria-hidden="true" />}
             <Icon size={18} />
             <span>{label}</span>
             {id === "accounts" && accountsCount > 0 && <b>{accountsCount}</b>}
-          </button>
+          </motion.button>
         ))}
       </nav>
 
