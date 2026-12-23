@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="refresh" content="0;url=../?route=landing" />
+    <title>Aleppo Center Cash — Redro</title>
+  </head>
+  <body>
+    <p>جارٍ فتح صفحة Aleppo Center Cash…</p>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      params.set("route", "landing");
+      window.location.replace("../?" + params.toString() + window.location.hash);
+    </script>
+    <a href="../?route=landing">اضغط هنا إذا لم يتم التحويل تلقائياً</a>
+  </body>
+</html>
