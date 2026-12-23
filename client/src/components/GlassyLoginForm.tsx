@@ -101,7 +101,7 @@ export default function GlassyLoginForm({
                       autoComplete="one-time-code"
                       maxLength={6}
                       value={verificationCode}
-                      onChange={(event) => onVerificationCodeChange?.(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                      onChange={(event) => onVerificationCodeChange?.(event.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="Verification code"
                       aria-label="Verification code"
                       dir="ltr"
