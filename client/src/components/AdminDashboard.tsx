@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity, ArrowDownLeft, ArrowLeft, ArrowUpRight, BadgeCheck, Bell,
-  ChartNoAxesCombined, Check, Clock3, CreditCard, LayoutDashboard,
+  Activity, ArrowLeft, BadgeCheck, Bell,
+  BarChart3, Check, Clock3, CreditCard, LayoutDashboard,
   Loader2, LogOut, RefreshCw, Search, Settings2, ShieldCheck,
   UserRound, Users, X, Ban
 } from "lucide-react";
@@ -124,7 +124,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   const navItems: { id: Page; label: string; icon: typeof LayoutDashboard }[] = [
     { id: "overview", label: "نظرة عامة", icon: LayoutDashboard },
     { id: "accounts", label: "الحسابات", icon: Users },
-    { id: "analytics", label: "التحليلات", icon: ChartNoAxesCombined },
+    { id: "analytics", label: "التحليلات", icon: BarChart3 },
     { id: "settings", label: "الإعدادات", icon: Settings2 },
   ];
   const pageTitles: Record<Page, string> = {
@@ -254,7 +254,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
                   <div className="pointer-events-none absolute -left-12 -top-24 size-64 rounded-full bg-fuchsia-500/15 blur-[70px]" />
                   <div className="relative flex flex-wrap items-center justify-between gap-5">
                     <div><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-violet-100"><Activity size={13} /> ملخص أداء المركز</div><h3 className="text-xl font-black leading-relaxed text-white sm:text-2xl">مركزك تحت السيطرة،<br className="sm:hidden" /> وكل التفاصيل أمامك.</h3><p className="mt-2 max-w-xl text-xs leading-6 text-indigo-100/65">تابع الحسابات، المقاعد المجانية، وفترات التجربة والاشتراكات من مكان واحد.</p></div>
-                    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/10 px-4 py-3"><div className="grid size-10 place-items-center rounded-xl bg-white/10 text-orange-200"><ChartNoAxesCombined size={20} /></div><div><div className="text-[10px] text-indigo-100/60">حالة الحسابات النشطة</div><div className="text-xl font-black text-white">{activeCount}<span className="mr-1 text-xs font-medium text-indigo-100/60">حساب</span></div></div></div>
+                    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/10 px-4 py-3"><div className="grid size-10 place-items-center rounded-xl bg-white/10 text-orange-200"><BarChart3 size={20} /></div><div><div className="text-[10px] text-indigo-100/60">حالة الحسابات النشطة</div><div className="text-xl font-black text-white">{activeCount}<span className="mr-1 text-xs font-medium text-indigo-100/60">حساب</span></div></div></div>
                   </div>
                 </div>
 
@@ -267,7 +267,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
 
                 <div className="grid gap-5 xl:grid-cols-[1.05fr_1.4fr]">
                   <GlassCard className="p-5 sm:p-6">
-                    <div className="mb-6 flex items-center justify-between"><div><h3 className="font-extrabold text-white">توزيع الحسابات</h3><p className="mt-1 text-[11px] text-slate-500">حسب حالة الوصول الحالية</p></div><span className="grid size-9 place-items-center rounded-xl bg-violet-500/10 text-violet-300"><ChartNoAxesCombined size={17} /></span></div>
+                    <div className="mb-6 flex items-center justify-between"><div><h3 className="font-extrabold text-white">توزيع الحسابات</h3><p className="mt-1 text-[11px] text-slate-500">حسب حالة الوصول الحالية</p></div><span className="grid size-9 place-items-center rounded-xl bg-violet-500/10 text-violet-300"><BarChart3 size={17} /></span></div>
                     <div className="space-y-5">{distribution.map((item) => <div key={item.key}><div className="mb-2 flex items-center justify-between text-xs"><span className="text-slate-300">{item.label}</span><strong className="text-white tabular-nums">{item.count}</strong></div><div className="h-2 overflow-hidden rounded-full bg-white/[0.06]"><motion.div initial={{ width: 0 }} animate={{ width: `${(item.count / maxDistribution) * 100}%` }} transition={{ duration: .7, delay: .12 }} className={`h-full rounded-full bg-gradient-to-l ${item.color}`} /></div></div>)}</div>
                     <div className="mt-6 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 text-[11px] leading-6 text-slate-500">الأرقام محسوبة مباشرة من قائمة الحسابات التي يعيدها Neon.</div>
                   </GlassCard>
