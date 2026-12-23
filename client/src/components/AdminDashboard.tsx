@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity, ArrowLeft, BadgeCheck, Bell,
@@ -45,7 +45,7 @@ function dateLabel(value: string | null) {
 function shortDate() {
   return new Intl.DateTimeFormat("ar-SY", { dateStyle: "full" }).format(new Date());
 }
-function GlassCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function GlassCard({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-[22px] border border-white/[0.09] bg-white/[0.045] shadow-[0_18px_60px_rgba(0,0,0,.18)] backdrop-blur-2xl ${className}`}>{children}</div>;
 }
 
