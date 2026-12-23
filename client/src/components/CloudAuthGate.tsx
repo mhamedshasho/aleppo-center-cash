@@ -900,7 +900,6 @@ export default function CloudAuthGate() {
         setVerificationCode("");
         setMode("login");
       }}
-      onForgotPassword={() => toast.info("Password recovery is not configured on the Neon authentication server yet.")}
     />
   );
 }
