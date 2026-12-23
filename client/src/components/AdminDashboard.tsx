@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity, ArrowLeft, BadgeCheck, Bell,
-  BarChart3, Check, Clock3, CreditCard, LayoutDashboard,
+  BarChart3, Clock3, CreditCard, LayoutDashboard,
   Loader2, LogOut, RefreshCw, Search, Settings2, ShieldCheck,
   UserRound, Users, X, Ban
 } from "lucide-react";
