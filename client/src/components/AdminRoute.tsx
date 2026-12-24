@@ -6,7 +6,7 @@ import { getSupabaseSession, supabase, onSupabaseAuthStateChange, signOutSupabas
 type AccessCheck = { is_admin?: boolean };
 
 export default function AdminRoute() {
-  const [session, setSession] = useState<SupabaseSession>(null);
+  const [session, setSession] = useState<Awaited<ReturnType<typeof getSupabaseSession>>>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
