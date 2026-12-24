@@ -18,6 +18,18 @@ Deployed Edge Functions:
 - `workspace-backup` — active, version 10. The source in this repository was compared byte-for-byte with the deployed function.
 - `push-notification` — active, version 4. Its source was restored from the deployed function.
 
+## Authentication redirect configuration
+
+For the Cloudflare deployment, set the Supabase Auth Site URL to:
+
+`https://aleppo-center-cash.pages.dev`
+
+Add this Redirect URL to Authentication → URL Configuration:
+
+`https://aleppo-center-cash.pages.dev/**`
+
+If a custom domain is added later, add its HTTPS origin and wildcard path there as well. The sign-up flow requests a redirect to the current browser origin.
+
 ## Migration safety
 
 The SQL files in `supabase/migrations/` were restored from the last pre-Neon repository snapshot. The live project's migration history contains 17 applied versions, and some historical local filenames do not exactly match the version identifiers reported by the live project.
