@@ -1,18 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  BarChart3,
-  Bell,
-  Gift,
-  Home,
-  ListChecks,
-  LogOut,
-  Package,
-  Search,
-  Settings2,
-  ShieldCheck,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, Home, LogOut, Search, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
@@ -30,18 +17,10 @@ export type AuraAccount = {
 };
 
 const navMain: { key: PageKey; label: string; icon: LucideIcon }[] = [
-  { key: "dashboard", label: "Dashboard", icon: Home },
-  { key: "products", label: "Products", icon: Package },
-  { key: "users", label: "Users", icon: Users },
-  { key: "analytics", label: "Analytics", icon: BarChart3 },
-  { key: "rules", label: "Rules & pricing", icon: ListChecks },
-  { key: "gifts", label: "Gifts", icon: Gift },
-  { key: "tasks", label: "Tasks", icon: ListChecks },
-  { key: "security", label: "Security", icon: ShieldCheck },
+  { key: "dashboard", label: "Financial overview", icon: Home },
 ];
 
 const navBottom: { key: PageKey; label: string; icon: LucideIcon }[] = [
-  { key: "settings", label: "Settings", icon: Settings2 },
   { key: "logout", label: "Log out", icon: LogOut },
 ];
 
@@ -152,10 +131,14 @@ export function AppView({
   page,
   onNavigate,
   compact,
+  accounts,
+  workspaceName,
 }: {
   page: PageKey;
   onNavigate: (p: PageKey) => void;
   compact?: boolean;
+  accounts: AuraAccount[];
+  workspaceName: string;
 }) {
   const idx = Math.max(0, pageOrder.indexOf(page));
   return (
@@ -183,10 +166,14 @@ export default function AuraDashboard({
   defaultPage = "dashboard",
   showSplash = true,
   onLogout,
+  accounts = [],
+  workspaceName = "Aleppo Center Cash",
 }: {
   defaultPage?: PageKey;
   showSplash?: boolean;
   onLogout?: () => void;
+  accounts?: AuraAccount[];
+  workspaceName?: string;
 }) {
   const [page, setPage] = useState<PageKey>(defaultPage);
   const [booting, setBooting] = useState(showSplash);
