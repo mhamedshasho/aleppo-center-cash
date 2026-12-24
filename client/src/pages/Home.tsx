@@ -1802,6 +1802,9 @@ function DashboardView({ accounts, totals, currency, reduceMotion, onToggleCurre
   const sevenDayNet = trendDays.reduce((sum, day) => sum + day.net, 0);
   const paymentCount = accounts.reduce((sum, account) => sum + account.payments.length, 0);
   const currencyPaymentCount = accounts.reduce((sum, account) => sum + account.payments.filter((payment) => payment.currency === currency).length, 0);
+  const accountNet = (account: Account) => account.payments
+    .filter((payment) => payment.currency === currency)
+    .reduce((sum, payment) => sum + (payment.type === "credit" ? payment.amount : -payment.amount), 0);
 
   return <div className="page-enter dashboard-page">
     <div className="page-heading dashboard-heading">
@@ -1856,7 +1859,7 @@ function DashboardView({ accounts, totals, currency, reduceMotion, onToggleCurre
 
     <motion.div className="dashboard-columns" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.34, delay: reduceMotion ? 0 : 0.18 }}>
       <section className="surface-card recent-card"><div className="section-head"><div><h2>آخر الحركات</h2><p>أحدث الدفعات المسجّلة في جميع الحسابات</p></div><button className="text-btn" onClick={onGoAccounts}>عرض الحسابات <ArrowLeft size={15} /></button></div>{recentPayments.length ? <div className="payment-list">{recentPayments.map((payment) => <PaymentRow key={payment.id} payment={payment} accountName={payment.accountName} compact />)}</div> : <EmptyState text="لسا ما في حركات" />}</section>
-      <section className="surface-card accounts-mini"><div className="section-head"><div><h2>الحسابات النشطة</h2><p>وصول سريع إلى حساباتك</p></div><button className="round-icon-btn" onClick={onGoAccounts} aria-label="عرض كل الحسابات"><ArrowLeft size={16} /></button></div><div className="mini-accounts">{accounts.slice(0, 4).map((account) => <button key={account.id} className="mini-account" onClick={() => onOpenAccount(account.id)}><div className={`account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><strong>{account.name}</strong><span>{account.owner || "بدون اسم صاحب الحساب"}</span></div><div className="mini-balance">{account.payments.length}<small>حركة</small></div></button>)}{accounts.length > 4 && <button className="dashboard-more-accounts" onClick={onGoAccounts}>عرض {accounts.length - 4} حسابات إضافية <ArrowLeft size={14} /></button>}{!accounts.length && <EmptyState text="أضف أول حساب للبدء" />}</div></section>
+      <section className="surface-card accounts-mini"><div className="section-head"><div><h2>نظرة على الحسابات</h2><p>صافي الرصيد حسب العملة المختارة</p></div><button className="round-icon-btn" onClick={onGoAccounts} aria-label="عرض كل الحسابات"><ArrowLeft size={16} /></button></div><div className="mini-accounts">{accounts.slice(0, 4).map((account) => <button key={account.id} className="mini-account" onClick={() => onOpenAccount(account.id)}><div className={`account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><strong>{account.name}</strong><span>{account.owner || "بدون اسم صاحب الحساب"}</span></div><div className="mini-balance">{formatAmount(accountNet(account), currency)}<small>{account.payments.length} حركة</small></div></button>)}{accounts.length > 4 && <button className="dashboard-more-accounts" onClick={onGoAccounts}>عرض {accounts.length - 4} حسابات إضافية <ArrowLeft size={14} /></button>}{!accounts.length && <EmptyState text="أضف أول حساب للبدء" />}</div></section>
     </motion.div>
   </div>;
 }
