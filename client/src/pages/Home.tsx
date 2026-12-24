@@ -242,7 +242,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "b" || event.repeat) return;
+      if (!window.matchMedia("(min-width: 821px)").matches || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "b" || event.repeat) return;
       const target = event.target as HTMLElement | null;
       if (target?.isContentEditable || target?.closest("input, textarea, select, [contenteditable=true]")) return;
       event.preventDefault();
