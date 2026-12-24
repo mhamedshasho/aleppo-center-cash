@@ -119,7 +119,7 @@ export default function CloudAuthGate() {
 
   useEffect(() => {
     let active = true;
-    if (!supabaseClient) {
+    if (!supabase) {
       setLoading(false);
       return;
     }
@@ -147,7 +147,7 @@ export default function CloudAuthGate() {
       return;
     }
 
-    const client = supabaseClient;
+    const client = supabase;
     let active = true;
     if (routeSlug && workspaceUnlockInProgressRef.current) return;
     setWorkspace(null);
@@ -259,7 +259,7 @@ export default function CloudAuthGate() {
   // Load the shared lock mode from Supabase for the currently selected workspace.
   // Its secret hash never leaves the database; only the mode is returned here.
   useEffect(() => {
-    if (!session || !supabaseClient || !pendingWorkspace) {
+    if (!session || !supabase || !pendingWorkspace) {
       setPendingLockConfig(null);
       setPendingLockConfigWorkspaceId(null);
       setPendingLockLoading(false);
@@ -276,7 +276,7 @@ export default function CloudAuthGate() {
 
     const loadLock = async () => {
       try {
-        const { data, error } = await supabaseClient!.rpc("get_workspace_lock_config", {
+        const { data, error } = await supabase!.rpc("get_workspace_lock_config", {
           target_workspace: pendingWorkspace.id,
         });
         if (error) throw error;
@@ -311,12 +311,12 @@ export default function CloudAuthGate() {
   // When the owner changes the shared lock, return every currently open member
   // session to the workspace gate; removing the lock opens pending members directly.
   useEffect(() => {
-    if (!session || !supabaseClient) return;
+    if (!session || !supabase) return;
     const watchedWorkspace = workspace ?? pendingWorkspace;
     if (!watchedWorkspace) return;
 
     const workspaceId = watchedWorkspace.id;
-    const channel = supabaseClient
+    const channel = supabase
       .channel("workspace-lock-enforcement-" + workspaceId)
       .on("postgres_changes", {
         event: "*",
@@ -364,7 +364,7 @@ export default function CloudAuthGate() {
       .subscribe();
 
     return () => {
-      void supabaseClient?.removeChannel(channel);
+      void supabase?.removeChannel(channel);
     };
   }, [session?.user.id, workspace?.id, pendingWorkspace?.id]);
 
@@ -441,10 +441,10 @@ export default function CloudAuthGate() {
   };
 
   const createWorkspace = async () => {
-    if (!supabaseClient || !workspaceName.trim() || !session) return;
+    if (!supabase || !workspaceName.trim() || !session) return;
     setBusy(true);
     try {
-      const { data, error } = await supabaseClient.rpc("create_workspace", {
+      const { data, error } = await supabase.rpc("create_workspace", {
         workspace_name: workspaceName.trim(),
         display_name: displayName.trim(),
       });
@@ -461,14 +461,14 @@ export default function CloudAuthGate() {
       let workspaceRow: { id: string; name: string; slug: string } | null = null;
       let confirmationError: unknown = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
-        const membershipResult = await supabaseClient
+        const membershipResult = await supabase
           .from("workspace_members")
           .select("workspace_id, role")
           .eq("user_id", session.user.id)
           .eq("active", true)
           .eq("workspace_id", createdWorkspaceId)
           .maybeSingle();
-        const workspaceResult = await supabaseClient
+        const workspaceResult = await supabase
           .from("workspaces")
           .select("id, name, slug")
           .eq("id", createdWorkspaceId)
@@ -509,7 +509,7 @@ export default function CloudAuthGate() {
   };
 
   const enterWorkspace = async () => {
-    if (!supabaseClient || !session || !pendingWorkspace || pendingLockLoading || pendingLockError || !pendingLockConfig || pendingLockConfigWorkspaceId !== pendingWorkspace.id) return;
+    if (!supabase || !session || !pendingWorkspace || pendingLockLoading || pendingLockError || !pendingLockConfig || pendingLockConfigWorkspaceId !== pendingWorkspace.id) return;
     const targetWorkspace = pendingWorkspace;
     const lockConfig = pendingLockConfig;
     if (lockConfig.configured && !workspacePassword) return;
@@ -517,7 +517,7 @@ export default function CloudAuthGate() {
     setBusy(true);
     try {
       if (lockConfig?.configured) {
-        const { data, error } = await supabaseClient.rpc("verify_workspace_lock", {
+        const { data, error } = await supabase.rpc("verify_workspace_lock", {
           target_workspace: targetWorkspace.id,
           provided_credential: workspacePassword,
         });
@@ -554,13 +554,13 @@ export default function CloudAuthGate() {
 
   const joinWorkspace = async (requestedWorkspaceId?: string) => {
     const targetId = (requestedWorkspaceId ?? workspaceId).trim();
-    if (!supabaseClient || !targetId || !session) return;
+    if (!supabase || !targetId || !session) return;
     setBusy(true);
     try {
-      const { data, error } = await supabaseClient.rpc("join_workspace", { target_workspace: targetId });
+      const { data, error } = await supabase.rpc("join_workspace", { target_workspace: targetId });
       if (error) throw error;
 
-      const { data: membership, error: membershipError } = await supabaseClient
+      const { data: membership, error: membershipError } = await supabase
         .from("workspace_members")
         .select("workspace_id, role, workspaces(name, slug)")
         .eq("user_id", session?.user.id ?? "")
@@ -593,7 +593,7 @@ export default function CloudAuthGate() {
   };
 
   if (loading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نجهّز الدخول…</div>;
-  if (!isSupabaseConfigured || !supabaseClient) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Supabase غير مهيأ. الوضع المحلي غير متاح.</span></main>;
+  if (!isSupabaseConfigured || !supabase) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Supabase غير مهيأ. الوضع المحلي غير متاح.</span></main>;
   if (session && !awaitingEmailVerification && workspace) return (
     <Home
       cloudUser={session.user}
@@ -610,10 +610,10 @@ export default function CloudAuthGate() {
         await joinWorkspace(targetId);
       }}
       onDeleteWorkspace={async () => {
-        if (!supabaseClient || !workspace) return;
+        if (!supabase || !workspace) return;
         setBusy(true);
         try {
-          const { error } = await supabaseClient.rpc("delete_my_workspace", { target_workspace: workspace.id });
+          const { error } = await supabase.rpc("delete_my_workspace", { target_workspace: workspace.id });
           if (error) throw error;
           await refreshSupabaseSession();
           toast.success("انحذفت مساحة العمل نهائياً");
@@ -631,10 +631,10 @@ export default function CloudAuthGate() {
       onCreateWorkspace={async (name) => {
         setWorkspaceName(name);
         await (async () => {
-          if (!supabaseClient || !session) return;
+          if (!supabase || !session) return;
           setBusy(true);
           try {
-            const { data, error } = await supabaseClient.rpc("create_workspace", {
+            const { data, error } = await supabase.rpc("create_workspace", {
               workspace_name: name.trim(),
               display_name: displayName.trim(),
             });
@@ -645,8 +645,8 @@ export default function CloudAuthGate() {
             if (!createdWorkspaceId) throw new Error("لم يصل معرّف مساحة العمل من الخادم. أعد تحميل الصفحة للتحقق قبل إعادة الإنشاء.");
 
             const [membershipResult, workspaceResult] = await Promise.all([
-              supabaseClient.from("workspace_members").select("workspace_id, role").eq("user_id", session.user.id).eq("active", true).eq("workspace_id", createdWorkspaceId).maybeSingle(),
-              supabaseClient.from("workspaces").select("id, name, slug").eq("id", createdWorkspaceId).maybeSingle(),
+              supabase.from("workspace_members").select("workspace_id, role").eq("user_id", session.user.id).eq("active", true).eq("workspace_id", createdWorkspaceId).maybeSingle(),
+              supabase.from("workspaces").select("id, name, slug").eq("id", createdWorkspaceId).maybeSingle(),
             ]);
             if (membershipResult.error) throw membershipResult.error;
             if (workspaceResult.error) throw workspaceResult.error;
