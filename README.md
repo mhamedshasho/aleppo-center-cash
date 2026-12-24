@@ -56,7 +56,7 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - Audit/activity history
 - Workspace-based multi-user access
 - Supabase Auth + PostgreSQL
-- GitHub Pages production hosting
+- Cloudflare Pages production hosting
 - Android and Windows WebViews load the live hosted application
 - Row Level Security (RLS)
 - Cross-device synchronization
