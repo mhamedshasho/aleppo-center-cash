@@ -4215,6 +4215,15 @@ html.red .detail-payments .section-head p {
     -webkit-backdrop-filter: blur(24px) saturate(1.5);
     backdrop-filter: blur(24px) saturate(1.5);
   }
+  html body .desktop-brand-copy,
+  html body .desktop-workspace-copy,
+  html body .desktop-cloud-status > div,
+  html body .desktop-profile-copy,
+  html body .desktop-profile > svg,
+  html body .desktop-nav-label,
+  html body .desktop-nav button > span:not(.desktop-nav-active-indicator) {
+    transition: opacity .11s ease, transform .2s ease;
+  }
   html body .desktop-sidebar.is-rail {
     width: 92px !important;
     align-items: center !important;
@@ -4337,13 +4346,13 @@ html.red .detail-payments .section-head p {
     position: relative;
     z-index: 1;
   }
-  html body .desktop-nav button:nth-child(2) > span:not(.desktop-nav-active-indicator) { transition-delay: 150ms; }
-  html body .desktop-nav button:nth-child(3) > span:not(.desktop-nav-active-indicator) { transition-delay: 195ms; }
-  html body .desktop-nav button:nth-child(4) > span:not(.desktop-nav-active-indicator) { transition-delay: 240ms; }
-  html body .desktop-nav button:nth-child(5) > span:not(.desktop-nav-active-indicator) { transition-delay: 285ms; }
-  html body .desktop-nav button:nth-child(6) > span:not(.desktop-nav-active-indicator) { transition-delay: 330ms; }
-  html body .desktop-nav button:nth-child(7) > span:not(.desktop-nav-active-indicator) { transition-delay: 375ms; }
-  html body .desktop-nav button:nth-child(8) > span:not(.desktop-nav-active-indicator) { transition-delay: 420ms; }
+  html body .desktop-sidebar:not(.is-rail) .desktop-nav button:nth-child(2) > span:not(.desktop-nav-active-indicator) { transition-delay: 150ms; }
+  html body .desktop-sidebar:not(.is-rail) .desktop-nav button:nth-child(3) > span:not(.desktop-nav-active-indicator) { transition-delay: 195ms; }
+  html body .desktop-sidebar:not(.is-rail) .desktop-nav button:nth-child(4) > span:not(.desktop-nav-active-indicator) { transition-delay: 240ms; }
+  html body .desktop-sidebar:not(.is-rail) .desktop-nav button:nth-child(5) > span:not(.desktop-nav-active-indicator) { transition-delay: 285ms; }
+  html body .desktop-sidebar:not(.is-rail) .desktop-nav button:nth-child(6) > span:not(.desktop-nav-active-indicator) { transition-delay: 330ms; }
+  html body .desktop-sidebar:not(.is-rail) .desktop-nav button:nth-child(7) > span:not(.desktop-nav-active-indicator) { transition-delay: 375ms; }
+  html body .desktop-sidebar:not(.is-rail) .desktop-nav button:nth-child(8) > span:not(.desktop-nav-active-indicator) { transition-delay: 420ms; }
 }
 @media (prefers-reduced-motion: reduce) {
   html body .desktop-sidebar,
