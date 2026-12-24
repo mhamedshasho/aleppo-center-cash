@@ -55,6 +55,7 @@ import { neonClient, signOutNeon, refreshNeonSession } from "@/lib/neonClient";
 import { deleteAccountFromCloud, deletePaymentFromCloud, deleteWorkspaceFromCloud, pullCloudAccounts, pushLocalAccounts, resetWorkspaceData, subscribeToWorkspace, verifyWorkspaceAccess, SyncConflictError, WorkspaceUnavailableError } from "@/lib/neonClientSync";
 import { createCloudBackup, createEncryptedRestorationFile, restoreCloudBackup, restoreEncryptedRestorationFile, setCloudRestorePassword } from "@/lib/backup";
 import ActivityView from "@/pages/Activity";
+import DollarBanknotes from "@/pages/DollarBanknotes";
 import InvoiceMaker from "@/pages/InvoiceMaker";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { Theme } from "@/contexts/ThemeContext";
@@ -79,7 +80,7 @@ type Currency = "SYP" | "USD";
 type InvoiceTheme = "light" | "dark" | "gold" | "red" | "yellow-black";
 const isInvoiceTheme = (value: unknown): value is InvoiceTheme => value === "light" || value === "dark" || value === "gold" || value === "red" || value === "yellow-black";
 type PaymentType = "credit" | "debit";
-type View = "dashboard" | "accounts" | "account" | "activity" | "invoice" | "manual" | "updates" | "settings";
+type View = "dashboard" | "accounts" | "account" | "activity" | "invoice" | "manual" | "updates" | "settings" | "banknotes";
 
 type Payment = {
   id: number;
@@ -255,6 +256,7 @@ const initialAccounts: Account[] = [];
 const navItems: { id: View; label: string; icon: LucideIcon }[] = [
   { id: "dashboard", label: "نظرة عامة", icon: HomeIcon },
   { id: "accounts", label: "الحسابات", icon: WalletCards },
+  { id: "banknotes", label: "الأوراق النقدية", icon: CircleDollarSign },
   { id: "activity", label: "التعديلات", icon: Activity },
   { id: "invoice", label: "صانع الفواتير", icon: FileText },
   { id: "manual", label: "دليل الاستخدام", icon: BookOpen },
@@ -1635,7 +1637,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       <section className="main-area">
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setShowMobileNav(true)} aria-label="فتح القائمة"><Menu size={21} /></button>
-          <div className="breadcrumb"><span>مركز حلب</span><span className="breadcrumb-separator">/</span><strong>{view === "dashboard" ? "نظرة عامة" : view === "accounts" ? "الحسابات" : view === "activity" ? "التعديلات" : view === "invoice" ? "صانع الفواتير" : view === "manual" ? "دليل الاستخدام" : view === "updates" ? "التحديثات" : view === "settings" ? "الإعدادات" : selectedAccount?.name}</strong></div>
+          <div className="breadcrumb"><span>مركز حلب</span><span className="breadcrumb-separator">/</span><strong>{view === "dashboard" ? "نظرة عامة" : view === "accounts" ? "الحسابات" : view === "activity" ? "التعديلات" : view === "invoice" ? "صانع الفواتير" : view === "manual" ? "دليل الاستخدام" : view === "updates" ? "التحديثات" : view === "settings" ? "الإعدادات" : view === "banknotes" ? "الأوراق النقدية" : selectedAccount?.name}</strong></div>
           <div className="topbar-actions"><div className={`saved-state sync-${syncState}`} title="حالة اتصال Neon">{syncState === "synced" ? <Wifi size={15} /> : <WifiOff size={15} />}<span className="saved-dot" /> {syncState === "syncing" ? "جاري الاتصال بـ Neon…" : syncState === "synced" ? "متصل بـ Neon" : syncState === "offline" ? "غير متصل بـ Neon" : syncState === "conflict" ? "تعارض في السحابة" : "فحص اتصال Neon…"}</div><div className="notification-wrapper" ref={notificationWrapperRef}>
             <button className="icon-btn" onClick={() => setShowNotifications((current) => !current)} aria-label="الإشعارات" aria-expanded={showNotifications} aria-haspopup="true">
               <Bell size={18} />
@@ -1689,6 +1691,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
             >
               {view === "dashboard" && <DashboardView accounts={accounts} totals={totals} currency={dashboardCurrency} reduceMotion={Boolean(shouldReduceMotion)} onToggleCurrency={() => setDashboardCurrency((current) => current === "SYP" ? "USD" : "SYP")} onOpenAccount={openAccount} onAddPayment={openPaymentFromDashboard} onGoAccounts={() => setView("accounts")} onGoInvoice={() => setView("invoice")} />}
               {view === "accounts" && <AccountsView accounts={filteredAccounts} searchTerm={searchTerm} setSearchTerm={setSearchTerm} onOpenAccount={openAccount} onAddAccount={() => setShowAccountModal(true)} />}
+              {view === "banknotes" && <DollarBanknotes workspaceId={cloudWorkspace?.id} userId={cloudUser?.id} accounts={accounts} />}
               {view === "activity" && <ActivityView workspaceId={cloudWorkspace?.id} currentUserId={cloudUser?.id} />}
               {view === "invoice" && <InvoiceMaker accounts={accounts} onBack={() => setView("dashboard")} settingsLogo={sharedInvoiceLogo} onSaveSettingsLogo={saveSharedInvoiceLogo} invoiceLogoCircleColor={logoCircleColor} invoiceTheme={invoiceTheme} onSaveInvoiceTheme={saveInvoiceTheme} />}
               {view === "manual" && <Manual onBack={() => setView("dashboard")} onNavigate={(destination) => setView(destination)} />}
