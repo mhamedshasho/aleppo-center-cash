@@ -54,7 +54,7 @@ CREATE POLICY dollar_banknotes_workspace_member_insert
     AND owner_user_id = (SELECT auth.user_id()::text)
     AND EXISTS (
       SELECT 1 FROM public.accounts a
-      WHERE a.id = account_id AND a.workspace_id = workspace_id
+      WHERE a.id = dollar_banknotes.account_id AND a.workspace_id = dollar_banknotes.workspace_id
     )
   );
 
@@ -67,7 +67,7 @@ CREATE POLICY dollar_banknotes_workspace_member_update
     AND owner_user_id = (SELECT auth.user_id()::text)
     AND EXISTS (
       SELECT 1 FROM public.accounts a
-      WHERE a.id = account_id AND a.workspace_id = workspace_id
+      WHERE a.id = dollar_banknotes.account_id AND a.workspace_id = dollar_banknotes.workspace_id
     )
   );
 
