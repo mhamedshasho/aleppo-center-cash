@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Wallet, Users, Activity, CalendarClock } from "lucide-react";
 import { PageHeader } from "../AuraDashboard";
-import { CountUp, Reveal } from "../primitives";
+import { Reveal } from "../primitives";
 import type { AuraAccount } from "../AuraDashboard";
 
 type Props = { accounts: AuraAccount[]; workspaceName: string };
