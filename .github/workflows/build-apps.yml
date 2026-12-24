@@ -1,0 +1,146 @@
+name: Build Android and Windows apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-builds-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build web assets for Capacitor
+        run: pnpm exec vite build
+
+      - name: Generate Android project
+        run: pnpm exec cap add android
+
+      - name: Sync Capacitor
+        run: pnpm exec cap sync android
+
+      - name: Build installable debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Prepare stable APK filename
+        run: |
+          mkdir -p downloads
+          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/Aleppo-Center-Cash-Android.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: downloads/Aleppo-Center-Cash-Android.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    name: Build Windows desktop apps
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build Windows installer and portable app
+        run: pnpm desktop:build
+
+      - name: Prepare Windows downloads
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force downloads | Out-Null
+          $setup = Get-ChildItem release -Filter *.exe | Where-Object { $_.Name -match 'Setup' } | Select-Object -First 1
+          $portable = Get-ChildItem release -Filter *.exe | Where-Object { $_.Name -notmatch 'Setup' } | Select-Object -First 1
+          if (-not $setup) { throw "Windows NSIS installer was not produced." }
+          if (-not $portable) { throw "Windows portable executable was not produced." }
+          Copy-Item $setup.FullName downloads/Aleppo-Center-Cash-Setup.exe
+          Copy-Item $portable.FullName downloads/Aleppo-Center-Cash-Portable.exe
+          Get-ChildItem downloads
+
+      - name: Upload Windows apps
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-apps
+          path: |
+            downloads/Aleppo-Center-Cash-Setup.exe
+            downloads/Aleppo-Center-Cash-Portable.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [android, windows]
+    steps:
+      - name: Download all app builds
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: Aleppo Center Cash — Build ${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          body: |
+            Automated Android and Windows builds from commit ${{ github.sha }}.
+
+            - Android: install the APK on Android.
+            - Windows Setup: install the desktop application.
+            - Windows Portable: run without installation.
+
+            The app's web interface is served from GitHub Pages:
+            https://mhamedshasho.github.io/aleppo-center-cash/
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
