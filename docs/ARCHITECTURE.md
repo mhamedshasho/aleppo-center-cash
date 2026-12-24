@@ -105,7 +105,7 @@ The intended model is secure authenticated cloud storage plus encrypted portable
 
 ## Deployment
 
-Vercel builds the application from the GitHub repository. Supabase hosts the database and Edge Functions.
+Cloudflare Pages builds and hosts the application from the GitHub repository. Supabase hosts the database and Edge Functions.
 
 Every production change should pass:
 
