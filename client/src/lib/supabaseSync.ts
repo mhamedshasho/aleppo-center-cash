@@ -535,16 +535,27 @@ export async function pushLocalAccounts(
     }];
   });
 }
-export async function deleteAccountFromCloud(workspaceId: string, accountId: string, expectedVersion?: number) {
+export async function deleteAccountFromCloud(
+  workspaceId: string,
+  accountId: string,
+  expectedVersion?: number,
+  expectedPaymentVersions: { id: string; version?: number }[] = [],
+) {
   if (!supabase) throw new Error("Supabase غير مهيأ بعد");
   if (!Number.isSafeInteger(expectedVersion) || (expectedVersion ?? 0) < 1) {
     throw new SyncConflictError("تعذر حذف حساب دون رقم نسخة موثوق. حدّث البيانات ثم أعد المحاولة.");
+  }
+  if (expectedPaymentVersions.some((payment) =>
+    !payment.id || !Number.isSafeInteger(payment.version) || (payment.version ?? 0) < 1
+  )) {
+    throw new SyncConflictError("تعذر التحقق من نسخ دفعات الحساب. حدّث البيانات ثم أعد المحاولة.");
   }
 
   const { error } = await supabase.rpc("delete_workspace_account", {
     target_workspace: workspaceId,
     target_account: accountId,
     expected_version: expectedVersion,
+    expected_payment_versions: expectedPaymentVersions,
   });
 
   if (error) throwDeleteRpcError(error);
