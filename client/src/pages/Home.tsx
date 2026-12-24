@@ -1558,7 +1558,7 @@ function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAcc
     <div className="accountant-bottom-grid">
       <section className="surface-card accountant-panel accountant-recent-panel">
         <div className="accountant-panel-heading"><div><span className="accountant-overline">سجل العمليات</span><h2>أحدث الحركات</h2><p>آخر 8 حركات مسجلة في جميع الحسابات.</p></div><button className="text-btn" onClick={onGoAccounts}>دفتر الحسابات <ArrowLeft size={14} /></button></div>
-        {recentPayments.length ? <div className="payment-list accountant-recent-list">{recentPayments.map((payment) => <button className="accountant-recent-row" key={payment.id} onClick={() => onOpenAccount(payment.accountId)}>
+        {recentPayments.length ? <div className="payment-list accountant-recent-list">{recentPayments.map((payment) => <button className="accountant-recent-row" key={`${payment.accountId}-${payment.id}`} onClick={() => onOpenAccount(payment.accountId)}>
           <span className={`accountant-recent-icon ${payment.type}`}>{payment.type === "credit" ? <ArrowDownLeft size={17} /> : <ArrowUpRight size={17} />}</span><span className="accountant-recent-copy"><strong>{payment.name}</strong><small>{payment.accountName} · {formatDate(payment.date)}</small></span><span className={`accountant-recent-amount ${payment.type}`}>{payment.type === "credit" ? "+" : "−"}{formatAmount(payment.amount, payment.currency)}</span>
         </button>)}</div> : <EmptyState text="لا توجد حركات مسجلة حتى الآن" />}
       </section>
