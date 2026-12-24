@@ -13,6 +13,7 @@ import "./ui-enhancements.css";
 import "./manual-upgrade.css";
 import "./password-toggle.css";
 import "./theme-system.css";
+import "./dashboard-accountant.css";
 import { checkForAppUpdateNotification, initializeNativeNotifications, scheduleUsageReminders } from "./lib/nativeNotifications";
 import { initializeOneSignal } from "./lib/oneSignal";
 type NavigationOptions = { replace?: boolean };
