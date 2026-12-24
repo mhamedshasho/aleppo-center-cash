@@ -3313,3 +3313,63 @@ html.red .detail-payments .section-head h2 {
 html.red .detail-payments .section-head p {
   color: #aaa5a7 !important;
 }
+
+
+/* Dashboard experience refresh — theme-aware and responsive */
+.dashboard-page { display: flex; flex-direction: column; gap: 16px; }
+.dashboard-page .stats-grid, .dashboard-page .dashboard-columns { margin-top: 0; }
+.dashboard-heading { margin-bottom: 0; }
+.dashboard-heading h1 span { color: var(--theme-accent); }
+.dashboard-quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dashboard-quick-action { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 70px; padding: 12px 15px; color: var(--theme-text); background: var(--theme-surface); border: 1px solid var(--theme-border); border-radius: 15px; text-align: right; box-shadow: 0 5px 18px rgba(20,40,35,.035); }
+.dashboard-quick-action:hover { transform: translateY(-2px); border-color: var(--theme-accent); box-shadow: 0 10px 24px rgba(20,40,35,.075); }
+.dashboard-quick-action > span:nth-child(2) { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.dashboard-quick-action strong { color: var(--theme-text); font-size: 11px; font-weight: 800; }
+.dashboard-quick-action small { overflow: hidden; color: var(--theme-muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-quick-action > svg { flex: none; color: var(--theme-muted); }
+.dashboard-quick-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; color: var(--theme-accent); background: var(--theme-accent-soft); border-radius: 12px; }
+.dashboard-quick-action.featured { border-color: color-mix(in srgb, var(--theme-accent) 32%, var(--theme-border)); background: linear-gradient(110deg, var(--theme-accent-soft), var(--theme-surface) 75%); }
+.dashboard-trend-card { padding: 20px 24px 14px; }
+.dashboard-trend-card .section-head { align-items: center; margin-bottom: 6px; }
+.dashboard-trend-total { display: grid; gap: 4px; text-align: left; }
+.dashboard-trend-total span { color: var(--theme-muted); font-size: 9px; }
+.dashboard-trend-total strong { font: 800 14px 'Manrope', sans-serif; direction: rtl; }
+.dashboard-trend-total strong.positive { color: var(--theme-positive); }
+.dashboard-trend-total strong.negative { color: var(--theme-negative); }
+.dashboard-trend-chart { width: 100%; }
+.dashboard-trend-chart svg { display: block; width: 100%; height: 132px; overflow: visible; }
+.dashboard-trend-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 2px; color: var(--theme-muted); font-size: 9px; text-align: center; }
+.dashboard-trend-empty { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 105px; color: var(--theme-muted); font-size: 11px; }
+.dashboard-more-accounts { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 11px 8px; color: var(--theme-accent); background: var(--theme-accent-soft); border-radius: 10px; font-size: 10px; font-weight: 700; }
+.dashboard-more-accounts:hover { filter: brightness(.97); }
+.dashboard-page .surface-card { background: var(--theme-surface); border-color: var(--theme-border); }
+.dashboard-page .stat-card { background: var(--theme-surface); border-color: var(--theme-border); }
+.dashboard-page .stat-card strong { color: var(--theme-text); }
+.dashboard-page .section-head h2 { color: var(--theme-text); }
+.dashboard-page .section-head p { color: var(--theme-muted); }
+.dashboard-page .mini-account { border-color: var(--theme-border); }
+.dashboard-page .mini-account strong { color: var(--theme-text); }
+.dashboard-page .mini-account span { color: var(--theme-muted); }
+@media (max-width: 900px) {
+  .dashboard-quick-actions { gap: 8px; }
+  .dashboard-quick-action { padding: 10px; }
+  .dashboard-quick-action small { font-size: 8px; }
+}
+@media (max-width: 640px) {
+  .dashboard-page { gap: 13px; }
+  .dashboard-heading { align-items: flex-start; }
+  .dashboard-heading .primary-btn { min-height: 40px; padding-inline: 11px; font-size: 10px; }
+  .dashboard-quick-actions { grid-template-columns: 1fr; gap: 8px; }
+  .dashboard-quick-action { min-height: 58px; padding: 9px 12px; }
+  .dashboard-quick-icon { width: 34px; height: 34px; }
+  .dashboard-trend-card { padding: 16px 13px 12px; }
+  .dashboard-trend-card .section-head { align-items: flex-start; }
+  .dashboard-trend-card .section-head h2 { font-size: 13px; }
+  .dashboard-trend-total strong { font-size: 11px; }
+  .dashboard-trend-chart svg { height: 104px; }
+  .dashboard-trend-days { font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-quick-action { transition: none; }
+  .dashboard-quick-action:hover { transform: none; }
+}
