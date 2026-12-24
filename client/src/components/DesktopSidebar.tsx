@@ -40,7 +40,7 @@ type Props = {
   workspaceName?: string | null;
   workspaceId?: string | null;
   email?: string | null;
-  theme: "light" | "dark" | "gold" | "red";
+  theme: "light" | "dark" | "gold" | "red" | "yellow-black";
   onNavigate: (view: View) => void;
   onToggleTheme: () => void;
   onOpenWorkspaceManager: () => void;
