@@ -141,7 +141,7 @@ jobs:
             - Windows Setup: install the desktop application.
             - Windows Portable: run without installation.
 
-            The app's web interface is served from GitHub Pages:
-            https://mhamedshasho.github.io/aleppo-center-cash/
+            The production web app is hosted on Cloudflare Pages:
+            https://aleppo-center-cash.pages.dev
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
