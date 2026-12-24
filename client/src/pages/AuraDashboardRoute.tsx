@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import AuraDashboard from "@/components/aura/AuraDashboard";
-import { getSupabaseSession } from "@/lib/supabase";
+import { getSupabaseSession, signOutSupabase } from "@/lib/supabase";
 
 export default function AuraDashboardRoute() {
   const [, navigate] = useLocation();
@@ -37,7 +37,13 @@ export default function AuraDashboardRoute() {
 
   return (
     <div className="h-screen w-screen overflow-hidden">
-      <AuraDashboard defaultPage="dashboard" showSplash />
+      <AuraDashboard
+        defaultPage="dashboard"
+        showSplash
+        onLogout={() => {
+          void signOutSupabase().catch(() => undefined).finally(() => navigate("/", { replace: true }));
+        }}
+      />
     </div>
   );
 }

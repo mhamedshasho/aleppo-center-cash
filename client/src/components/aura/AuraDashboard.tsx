@@ -175,15 +175,24 @@ export function AppView({
 export default function AuraDashboard({
   defaultPage = "dashboard",
   showSplash = true,
+  onLogout,
 }: {
   defaultPage?: PageKey;
   showSplash?: boolean;
+  onLogout?: () => void;
 }) {
   const [page, setPage] = useState<PageKey>(defaultPage);
   const [booting, setBooting] = useState(showSplash);
+  const handleNavigate = (nextPage: PageKey) => {
+    if (nextPage === "logout") {
+      onLogout?.();
+      return;
+    }
+    setPage(nextPage);
+  };
   return (
     <div className="aura-root h-full w-full">
-      <AppView page={page} onNavigate={setPage} />
+      <AppView page={page} onNavigate={handleNavigate} />
       <AnimatePresence>{booting && <Splash onDone={() => setBooting(false)} />}</AnimatePresence>
     </div>
   );
