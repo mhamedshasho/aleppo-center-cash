@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -5,6 +6,7 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
   Copy,
   Download,
   FileText,
@@ -37,6 +39,8 @@ const items: { id: View; label: string; icon: LucideIcon }[] = [
 
 type Props = {
   view: View;
+  collapsed: boolean;
+  onToggle: () => void;
   accountsCount: number;
   workspaceName?: string | null;
   workspaceId?: string | null;
@@ -56,6 +60,8 @@ type Props = {
 
 export default function DesktopSidebar({
   view,
+  collapsed,
+  onToggle,
   accountsCount,
   workspaceName,
   workspaceId,
@@ -72,11 +78,27 @@ export default function DesktopSidebar({
   onDeleteAccount,
   onLogout,
 }: Props) {
+  const navRef = useRef<HTMLElement | null>(null);
+  const [pill, setPill] = useState({ y: 0, h: 44, ready: false });
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const measure = () => {
+      const active = nav?.querySelector<HTMLElement>('[data-id="active"]');
+      if (!active) return;
+      setPill({ y: active.offsetTop, h: active.offsetHeight, ready: true });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [view, collapsed]);
+
   return (
-    <aside className="desktop-sidebar" dir="rtl">
+    <aside className={`desktop-sidebar ${collapsed ? "is-rail" : ""}`} dir="rtl">
       <div className="desktop-brand">
         <div className="desktop-brand-logo"><img src="/grok_1790774221995.jpg" alt="Aleppo Center Cash" /></div>
-        <div><strong>Aleppo Center</strong><span>CASH BOOK</span></div>
+        <div className="desktop-brand-copy"><strong>Aleppo Center</strong><span>CASH BOOK</span></div>
+        <button className="desktop-sidebar-toggle" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "توسيع الشريط الجانبي" : "طي الشريط الجانبي"} data-keyshortcuts="Meta+B Control+B"><ChevronLeft size={17} /></button>
       </div>
 
       <button className="desktop-workspace" onClick={onOpenWorkspaceManager} title="إدارة مساحات العمل">
@@ -90,21 +112,16 @@ export default function DesktopSidebar({
       </button>
 
       <div className="desktop-nav-label">التنقّل</div>
-      <nav className="desktop-nav">
+      <nav className="desktop-nav" ref={navRef}>
+        <motion.span className="desktop-nav-active-indicator" aria-hidden="true" initial={false} animate={{ top: pill.y, height: pill.h, opacity: pill.ready ? 1 : 0 }} transition={{ type: "spring", stiffness: 520, damping: 38 }} />
         {items.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             className={view === id || (id === "accounts" && view === "account") ? "active" : ""}
+            data-id={view === id || (id === "accounts" && view === "account") ? "active" : undefined}
             onClick={() => onNavigate(id)}
+            title={collapsed ? label : undefined}
           >
-            {(view === id || (id === "accounts" && view === "account")) && (
-              <motion.span
-                layoutId="desktop-nav-active-pill"
-                className="desktop-nav-active-indicator"
-                transition={{ type: "spring", stiffness: 520, damping: 38 }}
-                aria-hidden="true"
-              />
-            )}
             <Icon size={18} />
             <span>{label}</span>
             {id === "accounts" && accountsCount > 0 && <b>{accountsCount}</b>}
