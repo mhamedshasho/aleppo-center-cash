@@ -9,6 +9,7 @@ import CloudAuthGate from "./components/CloudAuthGate";
 import Home from "./pages/Home";
 import Credits from "./pages/Credits";
 import LandingPage from "./pages/LandingPage";
+import AuraDashboardRoute from "./pages/AuraDashboardRoute";
 import "./ui-enhancements.css";
 import "./manual-upgrade.css";
 import "./password-toggle.css";
@@ -60,6 +61,7 @@ function Router() {
     <Route path={"/landing"} component={LandingPage} />
     <Route path={"/"} component={CloudAuthGate} />
     <Route path={"/credits"} component={Credits} />
+    <Route path={"/dashboard"} component={AuraDashboardRoute} />
     <Route path={"/:workspaceSlug"} component={CloudAuthGate} />
     <Route path={"/404"} component={NotFound} />
     <Route component={NotFound} />
