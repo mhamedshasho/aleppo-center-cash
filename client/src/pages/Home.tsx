@@ -1395,7 +1395,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
         </header>
 
         <div className="content-wrap">
-          {view === "dashboard" && <DashboardView accounts={accounts} totals={totals} currency={dashboardCurrency} onToggleCurrency={() => setDashboardCurrency((current) => current === "SYP" ? "USD" : "SYP")} onOpenAccount={openAccount} onAddPayment={openPaymentFromDashboard} onGoAccounts={() => setView("accounts")} />}
+          {view === "dashboard" && <DashboardView accounts={accounts} totals={totals} currency={dashboardCurrency} onToggleCurrency={() => setDashboardCurrency((current) => current === "SYP" ? "USD" : "SYP")} onOpenAccount={openAccount} onAddPayment={openPaymentFromDashboard} onAddAccount={() => setShowAccountModal(true)} onGoAccounts={() => setView("accounts")} />}
           {view === "accounts" && <AccountsView accounts={filteredAccounts} searchTerm={searchTerm} setSearchTerm={setSearchTerm} onOpenAccount={openAccount} onAddAccount={() => setShowAccountModal(true)} />}
           {view === "activity" && <ActivityView workspaceId={cloudWorkspace?.id} currentUserId={cloudUser?.id} />}
           {view === "invoice" && <InvoiceMaker accounts={accounts} onBack={() => setView("dashboard")} onToggleTheme={() => toggleTheme?.()} theme={theme} />}
@@ -1468,10 +1468,108 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   );
 }
 
-function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAccount, onAddPayment, onGoAccounts }: { accounts: Account[]; totals: Record<Currency, { credit: number; debit: number }>; currency: Currency; onToggleCurrency: () => void; onOpenAccount: (id: number) => void; onAddPayment: () => void; onGoAccounts: () => void }) {
-  const todayLabel = new Intl.DateTimeFormat("ar-SY", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
-  const recentPayments = accounts.flatMap((account) => account.payments.map((payment) => ({ ...payment, accountName: account.name }))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
-  return <div className="page-enter"><div className="page-heading"><div><div className="eyebrow">{todayLabel}</div><h1>أهلا، صاحب المركز <span>✦</span></h1><p>هاي لمحة سريعة عن حساباتك اليوم.</p></div><button className="primary-btn" onClick={onAddPayment}><Plus size={18} /> إضافة دفعة</button></div><div className="hero-summary"><div className="summary-copy"><span className="summary-kicker">الرصيد الصافي الإجمالي</span><div className="big-total">{formatAmount(totals[currency].debit - totals[currency].credit, currency)}</div><div className="summary-meta"><span>حسب الحركات المسجّلة</span></div></div><div className="summary-orbit"><div className="orbit-ring ring-one" /><div className="orbit-ring ring-two" /><button className="orbit-core currency-toggle" onClick={onToggleCurrency} aria-label={currency === "SYP" ? "تبديل إلى الدولار" : "تبديل إلى الليرة السورية"}><CircleDollarSign size={29} /><span>{currency === "SYP" ? "ل.س" : "$"}</span></button></div><div className="summary-breakdown"><div><span><i className="dot credit-dot" /> له</span><strong>{formatAmount(totals[currency].credit, currency)}</strong></div><div><span><i className="dot debit-dot" /> عليه</span><strong>{formatAmount(totals[currency].debit, currency)}</strong></div></div><div className="currency-switch" role="group" aria-label="العملة"><button className={currency === "SYP" ? "active" : ""} onClick={() => currency !== "SYP" && onToggleCurrency()}>ليرة سورية <b>SYP</b></button><button className={currency === "USD" ? "active" : ""} onClick={() => currency !== "USD" && onToggleCurrency()}>دولار <b>USD</b></button></div></div><div className="stats-grid"><StatCard icon={WalletCards} label="عدد الحسابات" value={String(accounts.length).padStart(2, "0")} note="حساب نشط" tone="blue" /><StatCard icon={ArrowDownLeft} label={"إجمالي له · " + currency} value={formatAmount(totals[currency].credit, currency)} note="كل الحركات" tone="mint" /><StatCard icon={ArrowUpRight} label={"إجمالي عليه · " + currency} value={formatAmount(totals[currency].debit, currency)} note="كل الحركات" tone="amber" /><StatCard icon={CircleDollarSign} label={"الرصيد · " + currency} value={formatAmount(totals[currency].debit - totals[currency].credit, currency)} note="لكل الحسابات" tone="violet" /></div><div className="dashboard-columns"><section className="surface-card recent-card"><div className="section-head"><div><h2>آخر الحركات</h2><p>آخر الدفعات المسجّلة عندك</p></div><button className="text-btn" onClick={onGoAccounts}>عرض الكل <ArrowLeft size={15} /></button></div>{recentPayments.length ? <div className="payment-list">{recentPayments.map((payment) => <PaymentRow key={payment.id} payment={payment} accountName={payment.accountName} compact />)}</div> : <EmptyState text="لسا ما في حركات" />}</section><section className="surface-card accounts-mini"><div className="section-head"><div><h2>الحسابات النشطة</h2><p>نظرة سريعة على زباينك</p></div><button className="round-icon-btn" onClick={onGoAccounts}><ArrowLeft size={16} /></button></div><div className="mini-accounts">{accounts.slice(0, 3).map((account) => <button key={account.id} className="mini-account" onClick={() => onOpenAccount(account.id)}><div className={`account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><strong>{account.name}</strong><span>{account.owner}</span></div><div className="mini-balance">{account.payments.length}<small>حركة</small></div></button>)}</div></section></div></div>;
+function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAccount, onAddPayment, onAddAccount, onGoAccounts }: { accounts: Account[]; totals: Record<Currency, { credit: number; debit: number }>; currency: Currency; onToggleCurrency: () => void; onOpenAccount: (id: number) => void; onAddPayment: () => void; onAddAccount: () => void; onGoAccounts: () => void }) {
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const todayLabel = new Intl.DateTimeFormat("ar-SY", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
+  const allPayments = accounts.flatMap((account) => account.payments.map((payment) => ({ ...payment, accountId: account.id, accountName: account.name })));
+  const recentPayments = [...allPayments].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 8);
+  const monthPayments = allPayments.filter((payment) => payment.date.startsWith(monthKey));
+  const monthTotals = (["SYP", "USD"] as Currency[]).reduce((result, code) => {
+    const rows = monthPayments.filter((payment) => payment.currency === code);
+    result[code] = {
+      credit: rows.filter((payment) => payment.type === "credit").reduce((sum, payment) => sum + payment.amount, 0),
+      debit: rows.filter((payment) => payment.type === "debit").reduce((sum, payment) => sum + payment.amount, 0),
+      count: rows.length,
+    };
+    return result;
+  }, {} as Record<Currency, { credit: number; debit: number; count: number }>);
+  const monthlyRows = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const rows = allPayments.filter((payment) => payment.currency === currency && payment.date.startsWith(key));
+    return {
+      key,
+      label: new Intl.DateTimeFormat("ar-SY", { month: "short" }).format(date),
+      credit: rows.filter((payment) => payment.type === "credit").reduce((sum, payment) => sum + payment.amount, 0),
+      debit: rows.filter((payment) => payment.type === "debit").reduce((sum, payment) => sum + payment.amount, 0),
+    };
+  });
+  const chartMax = Math.max(1, ...monthlyRows.flatMap((row) => [row.credit, row.debit]));
+  const accountBalances = accounts.map((account) => {
+    const rows = account.payments.filter((payment) => payment.currency === currency);
+    const credit = rows.filter((payment) => payment.type === "credit").reduce((sum, payment) => sum + payment.amount, 0);
+    const debit = rows.filter((payment) => payment.type === "debit").reduce((sum, payment) => sum + payment.amount, 0);
+    return { ...account, credit, debit, balance: debit - credit, count: rows.length };
+  }).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)).slice(0, 5);
+  const inactiveAccounts = accounts.filter((account) => !account.payments.length).length;
+  const monthBalance = monthTotals[currency].debit - monthTotals[currency].credit;
+
+  return <div className="page-enter accountant-dashboard">
+    <div className="page-heading accountant-heading">
+      <div><div className="eyebrow">{todayLabel}</div><h1>المركز المالي <span>✦</span></h1><p>ملخص تشغيلي للحسابات والحركات المالية في مساحة العمل.</p></div>
+      <div className="accountant-heading-actions"><button className="secondary-btn" onClick={onAddAccount}><Plus size={16} /> حساب جديد</button><button className="primary-btn" onClick={onAddPayment}><Plus size={18} /> تسجيل حركة</button></div>
+    </div>
+
+    <section className="accountant-overview">
+      <div className="accountant-overview-main">
+        <div className="accountant-overview-top"><span>صافي الرصيد المسجل</span><div className="accountant-currency-switch" role="group" aria-label="اختيار العملة"><button className={currency === "SYP" ? "active" : ""} onClick={() => currency !== "SYP" && onToggleCurrency()}>ل.س</button><button className={currency === "USD" ? "active" : ""} onClick={() => currency !== "USD" && onToggleCurrency()}>USD</button></div></div>
+        <strong className="accountant-net-value">{formatAmount(totals[currency].debit - totals[currency].credit, currency)}</strong>
+        <div className="accountant-overview-legend"><span><i className="accountant-dot credit" /> له <b>{formatAmount(totals[currency].credit, currency)}</b></span><span><i className="accountant-dot debit" /> عليه <b>{formatAmount(totals[currency].debit, currency)}</b></span></div>
+        <div className="accountant-month-note"><Activity size={15} /> صافي حركة الشهر الحالي: <b>{formatAmount(monthBalance, currency)}</b></div>
+      </div>
+      <div className="accountant-overview-side">
+        <div><span>إجمالي الحسابات</span><strong>{accounts.length.toLocaleString("ar-SY")}</strong><small>حساب ضمن مساحة العمل</small></div>
+        <div><span>حركات هذا الشهر</span><strong>{monthTotals[currency].count.toLocaleString("ar-SY")}</strong><small>{currency === "SYP" ? "الليرة السورية" : "الدولار الأميركي"}</small></div>
+      </div>
+    </section>
+
+    <div className="accountant-kpi-grid">
+      <article className="accountant-kpi"><span className="accountant-kpi-icon neutral"><WalletCards size={18} /></span><div><small>إجمالي الحركات</small><strong>{allPayments.length.toLocaleString("ar-SY")}</strong><em>كل العملات</em></div></article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon positive"><ArrowDownLeft size={18} /></span><div><small>له · هذا الشهر</small><strong>{formatAmount(monthTotals[currency].credit, currency)}</strong><em>{monthTotals[currency].count.toLocaleString("ar-SY")} حركة بالعملة المحددة</em></div></article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon negative"><ArrowUpRight size={18} /></span><div><small>عليه · هذا الشهر</small><strong>{formatAmount(monthTotals[currency].debit, currency)}</strong><em>إجمالي الشهر الحالي</em></div></article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon currency"><CircleDollarSign size={18} /></span><div><small>صافي الليرة السورية</small><strong>{formatAmount(totals.SYP.debit - totals.SYP.credit, "SYP")}</strong><em>من دون تحويل العملات</em></div></article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon currency"><CircleDollarSign size={18} /></span><div><small>صافي الدولار</small><strong>{formatAmount(totals.USD.debit - totals.USD.credit, "USD")}</strong><em>من دون تحويل العملات</em></div></article>
+    </div>
+
+    <div className="accountant-main-grid">
+      <section className="surface-card accountant-panel accountant-chart-panel">
+        <div className="accountant-panel-heading"><div><span className="accountant-overline">تحليل زمني</span><h2>حركة آخر 6 أشهر</h2><p>مقارنة إجمالي «له» و«عليه» حسب العملة المحددة.</p></div><span className="accountant-unit">{currency}</span></div>
+        <div className="accountant-chart-legend"><span><i className="accountant-dot credit" /> له</span><span><i className="accountant-dot debit" /> عليه</span></div>
+        <div className="accountant-month-chart" role="img" aria-label={`مقارنة الحركات الشهرية بعملة ${currency}`}>
+          {monthlyRows.map((row) => <div className="accountant-month-column" key={row.key}>
+            <div className="accountant-bars"><div className="accountant-bar-track"><i className="accountant-bar credit" style={{ height: `${row.credit ? Math.max(5, row.credit / chartMax * 100) : 2}%` }} title={`له: ${formatAmount(row.credit, currency)}`} /></div><div className="accountant-bar-track"><i className="accountant-bar debit" style={{ height: `${row.debit ? Math.max(5, row.debit / chartMax * 100) : 2}%` }} title={`عليه: ${formatAmount(row.debit, currency)}`} /></div></div>
+            <span>{row.label}</span>
+            <small>{row.credit || row.debit ? formatAmount(row.debit - row.credit, currency) : "—"}</small>
+          </div>)}
+        </div>
+        <div className="accountant-chart-foot"><span>أعلى حركة شهرية</span><strong>{formatAmount(chartMax, currency)}</strong></div>
+      </section>
+
+      <section className="surface-card accountant-panel accountant-accounts-panel">
+        <div className="accountant-panel-heading"><div><span className="accountant-overline">متابعة الأرصدة</span><h2>أبرز الحسابات</h2><p>ترتيب حسب قيمة الرصيد المطلق.</p></div><button className="text-btn" onClick={onGoAccounts}>كل الحسابات <ArrowLeft size={14} /></button></div>
+        {accountBalances.length ? <div className="accountant-balance-list">{accountBalances.map((account) => <button className="accountant-balance-row" key={account.id} onClick={() => onOpenAccount(account.id)}>
+          <span className={`accountant-account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</span><span className="accountant-account-copy"><strong>{account.name}</strong><small>{account.owner} · {account.count.toLocaleString("ar-SY")} حركة</small></span><span className={`accountant-balance-value ${account.balance < 0 ? "negative" : account.balance > 0 ? "positive" : ""}`}>{formatAmount(account.balance, currency)}</span><ArrowLeft size={14} />
+        </button>)}</div> : <EmptyState text="أضف حسابات لعرض الأرصدة هنا" />}
+      </section>
+    </div>
+
+    <div className="accountant-bottom-grid">
+      <section className="surface-card accountant-panel accountant-recent-panel">
+        <div className="accountant-panel-heading"><div><span className="accountant-overline">سجل العمليات</span><h2>أحدث الحركات</h2><p>آخر 8 حركات مسجلة في جميع الحسابات.</p></div><button className="text-btn" onClick={onGoAccounts}>دفتر الحسابات <ArrowLeft size={14} /></button></div>
+        {recentPayments.length ? <div className="payment-list accountant-recent-list">{recentPayments.map((payment) => <button className="accountant-recent-row" key={payment.id} onClick={() => onOpenAccount(payment.accountId)}>
+          <span className={`accountant-recent-icon ${payment.type}`}>{payment.type === "credit" ? <ArrowDownLeft size={17} /> : <ArrowUpRight size={17} />}</span><span className="accountant-recent-copy"><strong>{payment.name}</strong><small>{payment.accountName} · {formatDate(payment.date)}</small></span><span className={`accountant-recent-amount ${payment.type}`}>{payment.type === "credit" ? "+" : "−"}{formatAmount(payment.amount, payment.currency)}</span>
+        </button>)}</div> : <EmptyState text="لا توجد حركات مسجلة حتى الآن" />}
+      </section>
+      <section className="surface-card accountant-panel accountant-check-panel">
+        <div className="accountant-panel-heading"><div><span className="accountant-overline">مراجعة سريعة</span><h2>تنبيهات دفتر الحسابات</h2><p>مؤشرات تساعدك على متابعة اكتمال السجلات.</p></div><ShieldCheck size={19} /></div>
+        <div className="accountant-check-row"><span className="accountant-check-icon"><WalletCards size={16} /></span><div><strong>حسابات بلا حركات</strong><small>حسابات لم تسجل أي حركة بعد.</small></div><b>{inactiveAccounts.toLocaleString("ar-SY")}</b></div>
+        <div className="accountant-check-row"><span className="accountant-check-icon"><CalendarDays size={16} /></span><div><strong>حركات الشهر الحالي</strong><small>حسب العملة المختارة في الأعلى.</small></div><b>{monthTotals[currency].count.toLocaleString("ar-SY")}</b></div>
+        <div className="accountant-check-row"><span className="accountant-check-icon"><Activity size={16} /></span><div><strong>آخر تاريخ حركة</strong><small>أحدث تاريخ مسجل في الدفتر.</small></div><b>{recentPayments[0] ? formatDate(recentPayments[0].date) : "—"}</b></div>
+        <button className="accountant-review-link" onClick={onGoAccounts}>مراجعة الحسابات <ArrowLeft size={15} /></button>
+      </section>
+    </div>
+  </div>;
 }
 
 function AccountsView({ accounts, searchTerm, setSearchTerm, onOpenAccount, onAddAccount }: { accounts: Account[]; searchTerm: string; setSearchTerm: (value: string) => void; onOpenAccount: (id: number) => void; onAddAccount: () => void }) {
