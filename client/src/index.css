@@ -3316,7 +3316,8 @@ html.red .detail-payments .section-head p {
 
 
 /* Dashboard experience refresh — theme-aware and responsive */
-.dashboard-page { display: grid; gap: 18px; }
+.dashboard-page { display: flex; flex-direction: column; gap: 16px; }
+.dashboard-page .stats-grid, .dashboard-page .dashboard-columns { margin-top: 0; }
 .dashboard-heading { margin-bottom: 0; }
 .dashboard-heading h1 span { color: var(--theme-accent); }
 .dashboard-quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
