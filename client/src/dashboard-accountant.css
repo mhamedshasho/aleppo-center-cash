@@ -124,3 +124,43 @@
   .accountant-bar-track { width: 16px; }
   .accountant-balance-value, .accountant-recent-amount { font-size: 9px; }
 }
+
+/* Motion polish and keyboard accessibility. Framer Motion handles entrance choreography;
+   these transitions provide restrained feedback for direct user interactions. */
+.accountant-kpi,
+.accountant-panel,
+.accountant-overview,
+.accountant-balance-row,
+.accountant-recent-row,
+.accountant-review-link {
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease, transform .2s ease;
+}
+.accountant-kpi:hover {
+  border-color: color-mix(in srgb, var(--theme-accent) 42%, var(--theme-border));
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--theme-text) 7%, transparent);
+  transform: translateY(-2px);
+}
+.accountant-balance-row:hover,
+.accountant-recent-row:hover {
+  background: color-mix(in srgb, var(--theme-accent-soft) 48%, transparent);
+}
+.accountant-review-link:hover {
+  border-color: color-mix(in srgb, var(--theme-accent) 48%, var(--theme-border));
+  background: var(--theme-accent-soft);
+}
+.accountant-dashboard button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--theme-accent) 65%, transparent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .accountant-kpi,
+  .accountant-panel,
+  .accountant-overview,
+  .accountant-balance-row,
+  .accountant-recent-row,
+  .accountant-review-link {
+    transition: none !important;
+  }
+  .accountant-kpi:hover { transform: none; }
+}
+
