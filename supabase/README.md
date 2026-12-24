@@ -32,7 +32,7 @@ If a custom domain is added later, add its HTTPS origin and wildcard path there 
 
 ## Migration safety
 
-The SQL files in `supabase/migrations/` were restored from the last pre-Neon repository snapshot. The live project's migration history contains 17 applied versions, and some historical local filenames do not exactly match the version identifiers reported by the live project.
+The SQL files in `supabase/migrations/` were restored from the repository snapshot. The live project's migration history contains 17 applied versions, and some historical local filenames do not exactly match the version identifiers reported by the live project.
 
 **Do not run `supabase db push`, `supabase db reset`, or apply these SQL files blindly.** First reconcile the local migration history with the live project's migration history and inspect the resulting diff. No SQL migrations were applied during this restoration.
 
