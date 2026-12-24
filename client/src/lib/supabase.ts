@@ -102,3 +102,30 @@ export async function signOutSupabase() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
+
+export async function refreshSupabaseSession() {
+  if (!supabase) return null;
+  const { data, error } = await supabase.auth.refreshSession();
+  if (error) throw error;
+  return data.session;
+}
+
+export function onSupabaseAuthStateChange(
+  callback: (event: string, session: Awaited<ReturnType<typeof getSupabaseSession>>) => void,
+) {
+  if (!supabase) {
+    return { data: { subscription: { unsubscribe: () => undefined } } };
+  }
+  return supabase.auth.onAuthStateChange((event, session) => {
+    callback(event, session);
+  });
+}
+
+export async function resendSupabaseEmailVerification(email: string) {
+  if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  return supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: window.location.origin + "/" },
+  });
+}
