@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from "express";
 type JwtClaims = {
   sub?: string;
   iss?: string;
+  aud?: string | string[];
   exp?: number;
   nbf?: number;
 };
@@ -65,7 +66,16 @@ export async function verifyNeonAccessToken(token: string): Promise<{ userId: st
 
   const issuer = new URL(authBaseUrl()).origin;
   const now = Math.floor(Date.now() / 1000);
-  if (claims.iss !== issuer || !claims.sub || typeof claims.exp !== "number" || claims.exp <= now) {
+  const audienceMatches = Array.isArray(claims.aud)
+    ? claims.aud.includes(issuer)
+    : claims.aud === issuer;
+  if (
+    claims.iss !== issuer ||
+    !audienceMatches ||
+    !claims.sub ||
+    typeof claims.exp !== "number" ||
+    claims.exp <= now
+  ) {
     throw new Error("Expired or invalid access token claims");
   }
   if (typeof claims.nbf === "number" && claims.nbf > now) {
