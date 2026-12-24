@@ -7,6 +7,8 @@ on:
       - "client/**"
       - "shared/**"
       - "vite.config.ts"
+      - "capacitor.config.ts"
+      - "README.md"
       - "package.json"
       - "pnpm-lock.yaml"
       - "patches/**"
