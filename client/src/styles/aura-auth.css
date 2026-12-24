@@ -1,0 +1,210 @@
+/* Aura visual treatment for existing authentication and workspace gates.
+   The form handlers, validation, Supabase calls and access checks remain untouched. */
+html:not([data-theme]),
+html[data-theme="light"] {
+  --primary: #6f5fc8;
+  --primary-foreground: #fff;
+  --background: #f3f1fc;
+  --foreground: #241d4d;
+  --card: #fff;
+  --card-foreground: #292354;
+  --popover: #fff;
+  --popover-foreground: #292354;
+  --secondary: #efedfc;
+  --secondary-foreground: #514a79;
+  --muted: #eeecf8;
+  --muted-foreground: #817b9e;
+  --accent: #efecff;
+  --accent-foreground: #5142a7;
+  --destructive: #c24f4b;
+  --destructive-foreground: #fff;
+  --border: #e1dcf2;
+  --input: #ddd7ef;
+  --ring: #8171d3;
+  --sidebar: #21194f;
+  --sidebar-foreground: #eff8f4;
+  --sidebar-primary: #6f5fc8;
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: #efecff;
+  --sidebar-accent-foreground: #5142a7;
+  --sidebar-border: #e1dcf2;
+  --sidebar-ring: #a99ce8;
+  --theme-page: #f3f1fc;
+  --theme-surface: #fff;
+  --theme-surface-raised: #faf9ff;
+  --theme-surface-soft: #eeecf8;
+  --theme-border: #e1dcf2;
+  --theme-text: #241d4d;
+  --theme-muted: #817b9e;
+  --theme-accent: #7060c8;
+  --theme-accent-contrast: #fff;
+  --theme-accent-soft: #efecff;
+  --theme-sidebar: #21194f;
+  --theme-sidebar-text: #eff8f4;
+  --theme-sidebar-muted: #c0bae0;
+  --theme-positive: #6c9432;
+  --theme-negative: #c24f4b;
+}
+.glass-implant {
+  --gi-ink: var(--theme-text, #292354);
+  --gi-muted: var(--theme-muted, #817b9e);
+  --gi-accent: var(--theme-accent, #7060c8);
+  color: var(--gi-ink);
+  background:
+    radial-gradient(ellipse at 14% 10%, color-mix(in srgb, var(--theme-accent, #7060c8) 17%, transparent), transparent 40%),
+    radial-gradient(ellipse at 92% 87%, color-mix(in srgb, var(--theme-accent-soft, #efecff) 70%, transparent), transparent 44%),
+    var(--theme-page, #f3f1fc);
+  font-family: "Noto Sans Arabic", "Noto Kufi Arabic", "Cairo", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+.glass-implant__ambient::before,
+.glass-implant__ambient::after {
+  border-color: color-mix(in srgb, var(--theme-accent, #7060c8) 9%, transparent);
+  box-shadow: 0 0 0 38px color-mix(in srgb, var(--theme-accent, #7060c8) 4%, transparent), 0 0 0 76px color-mix(in srgb, var(--theme-accent, #7060c8) 3%, transparent);
+}
+.glass-implant__heading { color: var(--theme-text, #292354); }
+.glass-implant__brand { color: var(--theme-text, #292354); }
+.glass-implant__brand small,
+.glass-implant__edition,
+.glass-implant__footer { color: var(--theme-muted, #817b9e); }
+.glass-implant__brand-mark {
+  border: 1px solid color-mix(in srgb, var(--theme-accent, #7060c8) 24%, white);
+  color: var(--theme-accent-contrast, #fff);
+  background: linear-gradient(145deg, var(--theme-accent, #7060c8), var(--theme-sidebar, #21194f));
+  box-shadow: 0 9px 22px color-mix(in srgb, var(--theme-accent, #7060c8) 22%, transparent);
+}
+.glass-implant__edition b,
+.glass-implant__caption span { color: var(--theme-accent, #7060c8); }
+.glass-implant__card {
+  border-color: color-mix(in srgb, var(--theme-border, #e1dcf2) 72%, white);
+  background: color-mix(in srgb, var(--theme-surface, #fff) 82%, transparent);
+  box-shadow: 0 30px 82px color-mix(in srgb, var(--theme-sidebar, #21194f) 14%, transparent), inset 0 1px rgba(255,255,255,.9);
+}
+.glass-implant__form-panel {
+  color: var(--theme-text, #292354);
+  border-inline-end: 1px solid var(--theme-border, #e1dcf2);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--theme-surface, #fff) 97%, transparent), color-mix(in srgb, var(--theme-surface-raised, #faf9ff) 90%, transparent));
+}
+.glass-implant__eyebrow { color: var(--theme-accent, #7060c8); }
+.glass-implant__form-panel h1 { color: var(--theme-text, #292354); }
+.glass-implant__intro { color: var(--theme-muted, #817b9e); }
+.glass-implant__field {
+  border-color: var(--theme-border, #e1dcf2);
+  border-radius: 14px;
+  color: var(--theme-muted, #817b9e);
+  background: var(--theme-surface-raised, #faf9ff);
+}
+.glass-implant__field:focus-within {
+  border-color: var(--theme-accent, #7060c8);
+  background: var(--theme-surface, #fff);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-accent, #7060c8) 13%, transparent);
+}
+.glass-implant__field input { color: var(--theme-text, #292354); font-family: inherit; }
+.glass-implant__field input::placeholder { color: var(--theme-muted, #817b9e); opacity: .8; }
+.glass-implant__eye { color: var(--theme-muted, #817b9e); }
+.glass-implant__submit {
+  border-radius: 14px;
+  color: var(--theme-accent-contrast, #fff);
+  background: linear-gradient(115deg, var(--theme-accent, #7060c8), color-mix(in srgb, var(--theme-accent, #7060c8) 74%, var(--theme-sidebar, #21194f)));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--theme-accent, #7060c8) 22%, transparent);
+}
+.glass-implant__submit:hover:not(:disabled) { filter: brightness(1.03); box-shadow: 0 12px 28px color-mix(in srgb, var(--theme-accent, #7060c8) 28%, transparent); }
+html[data-theme="light"] .glass-implant__submit {
+  color: #1c1650;
+  background: linear-gradient(180deg, #e4fda8 0%, #c9f26b 100%);
+  box-shadow: 0 10px 24px rgba(163,204,82,.22);
+}
+.glass-implant__submit:focus-visible,
+.glass-implant__switch button:focus-visible,
+.glass-implant__eye:focus-visible,
+.glass-implant__outline:focus-visible { outline: 2px solid var(--theme-accent, #7060c8); outline-offset: 3px; }
+.glass-implant__spinner { border-color: color-mix(in srgb, var(--theme-accent, #7060c8) 24%, transparent); border-top-color: var(--theme-accent, #7060c8); }
+.glass-implant__switch { color: var(--theme-muted, #817b9e); }
+.glass-implant__switch button { color: var(--theme-accent, #7060c8); }
+.glass-implant__security { color: var(--theme-muted, #817b9e); }
+.glass-implant__welcome {
+  background:
+    radial-gradient(ellipse at 78% 25%, color-mix(in srgb, var(--theme-accent, #7060c8) 32%, transparent), transparent 44%),
+    linear-gradient(150deg, var(--theme-sidebar, #29215f), color-mix(in srgb, var(--theme-sidebar, #21194f) 72%, #171142));
+}
+.glass-implant__welcome::before { background: linear-gradient(130deg, transparent 45%, rgba(255,255,255,.055) 45.2%, transparent 45.6%); }
+.glass-implant__orb { border-color: color-mix(in srgb, var(--theme-sidebar-text, #fff) 16%, transparent); }
+.glass-implant__orb--two { border-color: color-mix(in srgb, #c9f26b 22%, transparent); }
+.glass-implant__spark { border-color: rgba(201,242,107,.28); background: rgba(201,242,107,.11); color: #d8f78e; }
+.glass-implant__welcome-kicker { color: #d4f28a; }
+.glass-implant__welcome h2 { color: #fff; font-family: inherit; }
+.glass-implant__welcome p { color: #d4cfee; }
+.glass-implant__outline {
+  border-color: rgba(255,255,255,.26);
+  color: #fff;
+  background: rgba(255,255,255,.07);
+}
+.glass-implant__outline:hover { border-color: rgba(255,255,255,.44); background: rgba(255,255,255,.13); }
+.glass-implant__caption { color: rgba(236,232,255,.6); }
+.glass-implant__verification {
+  border-color: var(--theme-border, #e1dcf2);
+  background: var(--theme-surface-raised, #faf9ff);
+  color: var(--theme-accent, #7060c8);
+}
+.glass-implant__verification p { color: var(--theme-muted, #817b9e); }
+.glass-implant__verification strong { color: var(--theme-text, #292354); }
+
+.login-shell {
+  color: var(--theme-text, #292354);
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--theme-accent, #7060c8) 17%, transparent), transparent 44%),
+    radial-gradient(ellipse at 90% 100%, color-mix(in srgb, var(--theme-accent-soft, #efecff) 75%, transparent), transparent 48%),
+    var(--theme-page, #f3f1fc);
+}
+.login-shell::before { opacity: .23; background-image: radial-gradient(color-mix(in srgb, var(--theme-accent, #7060c8) 48%, transparent) 1px, transparent 1px); }
+.login-shell .ambient-one { background: radial-gradient(circle, color-mix(in srgb, var(--theme-accent, #7060c8) 25%, transparent), transparent 70%); }
+.login-shell .ambient-two { background: radial-gradient(circle, color-mix(in srgb, #c9f26b 22%, transparent), transparent 70%); }
+.login-shell .login-card {
+  border-color: color-mix(in srgb, var(--theme-border, #e1dcf2) 66%, white);
+  background: color-mix(in srgb, var(--theme-surface, #fff) 91%, transparent);
+  box-shadow: 0 26px 76px color-mix(in srgb, var(--theme-sidebar, #21194f) 13%, transparent), inset 0 1px rgba(255,255,255,.9);
+}
+.login-shell .brand-mark { color: var(--theme-accent-contrast, #fff); background: linear-gradient(145deg, var(--theme-accent, #7060c8), var(--theme-sidebar, #21194f)); box-shadow: 0 8px 18px color-mix(in srgb, var(--theme-accent, #7060c8) 22%, transparent); }
+.login-shell .eyebrow { color: var(--theme-accent, #7060c8); }
+.login-shell .login-card h1 { color: var(--theme-text, #292354); }
+.login-shell .login-card h1 em { color: var(--theme-accent, #7060c8); }
+.login-shell .login-copy { color: var(--theme-muted, #817b9e); }
+.login-shell .login-divider { color: var(--theme-muted, #817b9e); }
+.login-shell .login-divider::before,
+.login-shell .login-divider::after { background: var(--theme-border, #e1dcf2); }
+.login-shell .field-label,
+.login-shell .modal-form label { color: var(--theme-text, #292354); }
+.login-shell .key-input-wrap {
+  border-color: var(--theme-border, #e1dcf2);
+  color: var(--theme-accent, #7060c8);
+  background: var(--theme-surface-raised, #faf9ff);
+}
+.login-shell .key-input-wrap:focus-within { border-color: var(--theme-accent, #7060c8); box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-accent, #7060c8) 12%, transparent); }
+.login-shell .key-input-wrap input { color: var(--theme-text, #292354); }
+.login-shell .key-input-wrap input::placeholder { color: var(--theme-muted, #817b9e); }
+html[data-theme] .login-shell .primary-btn {
+  color: var(--theme-accent-contrast, #fff) !important;
+  background: linear-gradient(115deg, var(--theme-accent, #7060c8), color-mix(in srgb, var(--theme-accent, #7060c8) 74%, var(--theme-sidebar, #21194f))) !important;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--theme-accent, #7060c8) 22%, transparent) !important;
+}
+html[data-theme="light"] .login-shell .primary-btn {
+  color: #1c1650 !important;
+  background: linear-gradient(180deg, #e4fda8 0%, #c9f26b 100%) !important;
+  box-shadow: 0 10px 24px rgba(163,204,82,.22) !important;
+}
+html[data-theme="light"] .login-shell .primary-btn:hover { background: linear-gradient(180deg, #daf599, #bee85d) !important; }
+.login-shell .secondary-btn.full { border-color: var(--theme-border, #e1dcf2); background: var(--theme-surface, #fff); color: var(--theme-accent, #7060c8); }
+.login-shell .privacy-note { color: var(--theme-muted, #817b9e); }
+.login-shell .privacy-note svg { color: var(--theme-accent, #7060c8); }
+.login-shell .text-btn { color: var(--theme-accent, #7060c8); }
+.login-shell .login-footer { color: var(--theme-muted, #817b9e); }
+.login-shell .login-footer span { color: var(--theme-accent, #7060c8); }
+.cloud-loading { color: var(--theme-text, #292354); background: var(--theme-page, #f3f1fc); }
+.cloud-loading .spin { color: var(--theme-accent, #7060c8); }
+
+@media (max-width: 680px) {
+  .glass-implant__card { border-radius: 20px; }
+  .glass-implant__form-panel { border-inline-end: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-implant *, .login-shell *, .cloud-loading * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

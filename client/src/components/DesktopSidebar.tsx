@@ -22,11 +22,10 @@ import {
   Settings,
 } from "lucide-react";
 
-type View = "dashboard" | "aura" | "accounts" | "account" | "activity" | "invoice" | "manual" | "updates" | "settings";
+type View = "dashboard" | "accounts" | "account" | "activity" | "invoice" | "manual" | "updates" | "settings";
 
 const items: { id: View; label: string; icon: LucideIcon }[] = [
   { id: "dashboard", label: "نظرة عامة", icon: HomeIcon },
-  { id: "aura", label: "لوحة Aura", icon: Sparkles },
   { id: "accounts", label: "الحسابات", icon: WalletCards },
   { id: "activity", label: "التعديلات", icon: Activity },
   { id: "invoice", label: "صانع الفواتير", icon: FileText },
