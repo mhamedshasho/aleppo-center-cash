@@ -11,6 +11,8 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.increment_row_version() FROM PUBLIC, anon, authenticated;
+
 DROP TRIGGER IF EXISTS accounts_increment_version ON public.accounts;
 CREATE TRIGGER accounts_increment_version
 BEFORE UPDATE ON public.accounts
