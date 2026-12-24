@@ -202,6 +202,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   const [paymentAccountId, setPaymentAccountId] = useState<number | null>(null);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showMobileNav, setShowMobileNav] = useState(false);
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("aleppo-sidebar-collapsed") === "true");
   const [showWorkspaceManager, setShowWorkspaceManager] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
@@ -235,6 +236,21 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   const totals = useMemo(() => calculateTotals(accounts), [accounts]);
   const filteredAccounts = accounts.filter((account) => `${account.name} ${account.owner}`.toLowerCase().includes(searchTerm.toLowerCase()));
   const unreadNotificationCount = notifications.filter((notification) => !notification.read).length;
+  useEffect(() => {
+    window.localStorage.setItem("aleppo-sidebar-collapsed", String(desktopSidebarCollapsed));
+  }, [desktopSidebarCollapsed]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "b" || event.repeat) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.isContentEditable || target?.closest("input, textarea, select, [contenteditable=true]")) return;
+      event.preventDefault();
+      setDesktopSidebarCollapsed((current) => !current);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!cloudUser?.id) return;
@@ -1266,16 +1282,18 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
   }
 
   return (
-    <main className="app-shell" dir="rtl">
+    <main className={"app-shell " + (desktopSidebarCollapsed ? "sidebar-collapsed" : "")} dir="rtl">
       <DesktopSidebar
         view={view}
+        collapsed={desktopSidebarCollapsed}
+        onToggle={() => setDesktopSidebarCollapsed((current) => !current)}
         accountsCount={accounts.length}
         workspaceName={cloudWorkspace?.name}
         workspaceId={cloudWorkspace?.id}
         email={cloudUser?.email}
         theme={theme}
         onNavigate={(nextView) => setView(nextView)}
-        onToggleTheme={() => toggleTheme?.()}
+        onToggleTheme={(from) => toggleTheme?.(from)}
         onBackup={() => setShowBackupModal(true)}
         onExportFile={() => void exportBackup()}
         onCredits={() => setLocation("/credits")}
