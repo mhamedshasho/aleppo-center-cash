@@ -1,18 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  BarChart3,
-  Bell,
-  Gift,
-  Home,
-  ListChecks,
-  LogOut,
-  Package,
-  Search,
-  Settings2,
-  ShieldCheck,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, Home, LogOut, Search, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
@@ -22,24 +9,22 @@ import Settings from "./pages/Settings";
 
 export type PageKey = "dashboard" | "products" | "users" | "analytics" | "rules" | "gifts" | "tasks" | "security" | "settings" | "logout";
 
+export type AuraAccount = {
+  id: number;
+  name: string;
+  owner: string;
+  payments: { id: number; name: string; amount: number; currency: "SYP" | "USD"; type: "credit" | "debit"; date: string }[];
+};
+
 const navMain: { key: PageKey; label: string; icon: LucideIcon }[] = [
-  { key: "dashboard", label: "Dashboard", icon: Home },
-  { key: "products", label: "Products", icon: Package },
-  { key: "users", label: "Users", icon: Users },
-  { key: "analytics", label: "Analytics", icon: BarChart3 },
-  { key: "rules", label: "Rules & pricing", icon: ListChecks },
-  { key: "gifts", label: "Gifts", icon: Gift },
-  { key: "tasks", label: "Tasks", icon: ListChecks },
-  { key: "security", label: "Security", icon: ShieldCheck },
+  { key: "dashboard", label: "Financial overview", icon: Home },
 ];
 
 const navBottom: { key: PageKey; label: string; icon: LucideIcon }[] = [
-  { key: "settings", label: "Settings", icon: Settings2 },
   { key: "logout", label: "Log out", icon: LogOut },
 ];
 
 const pages: Record<string, () => ReactNode> = {
-  dashboard: () => <Dashboard />,
   products: () => <Products />,
   users: () => <UsersPage />,
   analytics: () => <Analytics />,
@@ -145,10 +130,14 @@ export function AppView({
   page,
   onNavigate,
   compact,
+  accounts,
+  workspaceName,
 }: {
   page: PageKey;
   onNavigate: (p: PageKey) => void;
   compact?: boolean;
+  accounts: AuraAccount[];
+  workspaceName: string;
 }) {
   const idx = Math.max(0, pageOrder.indexOf(page));
   return (
@@ -164,7 +153,7 @@ export function AppView({
             exit={{ opacity: 0, x: -60 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className={compact ? "p-5" : "p-5 md:p-7"}>{pages[page]()}</div>
+            <div className={compact ? "p-5" : "p-5 md:p-7"}>{page === "dashboard" ? <Dashboard accounts={accounts} workspaceName={workspaceName} /> : pages[page]()}</div>
           </motion.div>
         </AnimatePresence>
       </main>
@@ -176,10 +165,14 @@ export default function AuraDashboard({
   defaultPage = "dashboard",
   showSplash = true,
   onLogout,
+  accounts = [],
+  workspaceName = "Aleppo Center Cash",
 }: {
   defaultPage?: PageKey;
   showSplash?: boolean;
   onLogout?: () => void;
+  accounts?: AuraAccount[];
+  workspaceName?: string;
 }) {
   const [page, setPage] = useState<PageKey>(defaultPage);
   const [booting, setBooting] = useState(showSplash);
@@ -192,7 +185,7 @@ export default function AuraDashboard({
   };
   return (
     <div className="aura-root h-full w-full">
-      <AppView page={page} onNavigate={handleNavigate} />
+      <AppView page={page} onNavigate={handleNavigate} accounts={accounts} workspaceName={workspaceName} />
       <AnimatePresence>{booting && <Splash onDone={() => setBooting(false)} />}</AnimatePresence>
     </div>
   );

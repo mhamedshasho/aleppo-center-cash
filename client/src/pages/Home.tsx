@@ -54,6 +54,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import Manual from "@/pages/Manual";
 import Updates from "@/pages/Updates";
 import DesktopSidebar from "@/components/DesktopSidebar";
+import AuraDashboard from "@/components/aura/AuraDashboard";
 import WorkspaceManager, { type WorkspaceOption } from "@/components/WorkspaceManager";
 import { showNativeNotification } from "@/lib/nativeNotifications";
 import { identifyOneSignalUser } from "@/lib/oneSignal";
@@ -61,7 +62,7 @@ import { sendRemoteNotification } from "@/lib/remoteNotifications";
 
 type Currency = "SYP" | "USD";
 type PaymentType = "credit" | "debit";
-type View = "dashboard" | "accounts" | "account" | "activity" | "invoice" | "manual" | "updates" | "settings";
+type View = "dashboard" | "aura" | "accounts" | "account" | "activity" | "invoice" | "manual" | "updates" | "settings";
 
 type Payment = {
   id: number;
@@ -142,6 +143,7 @@ const initialAccounts: Account[] = [];
 
 const navItems: { id: View; label: string; icon: LucideIcon }[] = [
   { id: "dashboard", label: "نظرة عامة", icon: HomeIcon },
+  { id: "aura", label: "لوحة Aura", icon: Sparkles },
   { id: "accounts", label: "الحسابات", icon: WalletCards },
   { id: "activity", label: "التعديلات", icon: Activity },
   { id: "invoice", label: "صانع الفواتير", icon: FileText },
@@ -1357,7 +1359,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
       <section className="main-area">
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setShowMobileNav(true)} aria-label="فتح القائمة"><Menu size={21} /></button>
-          <div className="breadcrumb"><span>مركز حلب</span><span className="breadcrumb-separator">/</span><strong>{view === "dashboard" ? "نظرة عامة" : view === "accounts" ? "الحسابات" : view === "activity" ? "التعديلات" : view === "invoice" ? "صانع الفواتير" : view === "manual" ? "دليل الاستخدام" : view === "updates" ? "التحديثات" : view === "settings" ? "الإعدادات" : selectedAccount?.name}</strong></div>
+          <div className="breadcrumb"><span>مركز حلب</span><span className="breadcrumb-separator">/</span><strong>{view === "dashboard" ? "نظرة عامة" : view === "aura" ? "لوحة Aura" : view === "accounts" ? "الحسابات" : view === "activity" ? "التعديلات" : view === "invoice" ? "صانع الفواتير" : view === "manual" ? "دليل الاستخدام" : view === "updates" ? "التحديثات" : view === "settings" ? "الإعدادات" : selectedAccount?.name}</strong></div>
           <div className="topbar-actions"><div className={`saved-state sync-${syncState}`} title="حالة اتصال Supabase">{syncState === "synced" ? <Wifi size={15} /> : <WifiOff size={15} />}<span className="saved-dot" /> {syncState === "syncing" ? "جاري الاتصال بـ Supabase…" : syncState === "synced" ? "متصل بـ Supabase" : syncState === "offline" ? "غير متصل بـ Supabase" : syncState === "conflict" ? "تعارض في السحابة" : "فحص اتصال Supabase…"}</div><div className="notification-wrapper">
             <button className="icon-btn" onClick={() => { const next = !showNotifications; setShowNotifications(next); if (next) markNotificationsRead(); }} aria-label="الإشعارات" aria-expanded={showNotifications} aria-haspopup="true">
               <Bell size={18} />
@@ -1396,6 +1398,7 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
 
         <div className="content-wrap">
           {view === "dashboard" && <DashboardView accounts={accounts} totals={totals} currency={dashboardCurrency} onToggleCurrency={() => setDashboardCurrency((current) => current === "SYP" ? "USD" : "SYP")} onOpenAccount={openAccount} onAddPayment={openPaymentFromDashboard} onGoAccounts={() => setView("accounts")} />}
+          {view === "aura" && <AuraDashboard defaultPage="dashboard" showSplash={false} accounts={accounts} workspaceName={cloudWorkspace?.name ?? "مركز حلب"} onLogout={() => void handleLogout()} />}
           {view === "accounts" && <AccountsView accounts={filteredAccounts} searchTerm={searchTerm} setSearchTerm={setSearchTerm} onOpenAccount={openAccount} onAddAccount={() => setShowAccountModal(true)} />}
           {view === "activity" && <ActivityView workspaceId={cloudWorkspace?.id} currentUserId={cloudUser?.id} />}
           {view === "invoice" && <InvoiceMaker accounts={accounts} onBack={() => setView("dashboard")} onToggleTheme={() => toggleTheme?.()} theme={theme} />}
