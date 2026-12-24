@@ -8,15 +8,11 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import CloudAuthGate from "./components/CloudAuthGate";
 import Home from "./pages/Home";
 import Credits from "./pages/Credits";
-import AdminRoute from "./components/AdminRoute";
 import LandingPage from "./pages/LandingPage";
 import "./ui-enhancements.css";
-import "./web-redesign.css";
 import "./manual-upgrade.css";
 import "./password-toggle.css";
 import "./theme-system.css";
-import "./dashboard-experience.css";
-import "./dashboard-premium.css";
 import { checkForAppUpdateNotification, initializeNativeNotifications, scheduleUsageReminders } from "./lib/nativeNotifications";
 import { initializeOneSignal } from "./lib/oneSignal";
 type NavigationOptions = { replace?: boolean };
@@ -62,7 +58,6 @@ function useAppLocation(): [string, (to: string, options?: NavigationOptions) =>
 function Router() {
   return (<WouterRouter hook={useAppLocation}><Switch>
     <Route path={"/landing"} component={LandingPage} />
-    <Route path={"/admin"} component={AdminRoute} />
     <Route path={"/"} component={CloudAuthGate} />
     <Route path={"/credits"} component={Credits} />
     <Route path={"/:workspaceSlug"} component={CloudAuthGate} />

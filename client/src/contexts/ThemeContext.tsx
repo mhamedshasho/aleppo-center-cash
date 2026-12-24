@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
-import { neonClient } from "@/lib/neonClient";
+import { supabase } from "@/lib/supabase";
 
 export type Theme = "light" | "dark" | "gold" | "red" | "yellow-black";
 
@@ -51,7 +51,7 @@ export function ThemeProvider({ children, defaultTheme = "light", switchable = f
   });
 
   useEffect(() => {
-    const client = neonClient;
+    const client = supabase;
     if (!switchable || !workspaceId || !client) return;
     let active = true;
 
@@ -121,7 +121,7 @@ export function ThemeProvider({ children, defaultTheme = "light", switchable = f
     }
 
     if (switchable && typeof localStorage !== "undefined") localStorage.setItem("theme", nextTheme);
-    const client = neonClient;
+    const client = supabase;
     if (switchable && workspaceId && client) {
       void client.from("workspace_settings").upsert({ workspace_id: workspaceId, theme: nextTheme }, { onConflict: "workspace_id" })
         .then(({ error }) => { if (error) console.warn("[AleppoCenterCash] shared theme save failed", error); });

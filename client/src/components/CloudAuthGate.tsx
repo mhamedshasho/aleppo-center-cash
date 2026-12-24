@@ -1,30 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, Building2, Clock3, Eye, EyeOff, KeyRound, Loader2, LogIn, RefreshCw, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, Building2, Eye, EyeOff, KeyRound, Loader2, LogIn, UserPlus } from "lucide-react";
 import type { WorkspaceOption } from "@/components/WorkspaceManager";
 import { PatternLockPad, type WorkspaceLockType } from "@/components/WorkspaceLockInput";
 import { toast } from "sonner";
 import Home from "@/pages/Home";
-import AdminDashboard from "@/components/AdminDashboard";
 import GlassyLoginForm from "@/components/GlassyLoginForm";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
 import {
-  getNeonSession,
-  isNeonConfigured,
+  getSupabaseSession,
+  isSupabaseConfigured,
   signInWithPassword,
   signUpWithPassword,
-  verifyNeonEmailOtp,
-  resendNeonEmailVerification,
-  onNeonAuthStateChange,
-  signOutNeon,
-  refreshNeonSession,
-  neonClient,
-} from "@/lib/neonClient";
+  onSupabaseAuthStateChange,
+  signOutSupabase,
+  refreshSupabaseSession,
+  resendSupabaseEmailVerification,
+  supabase,
+} from "@/lib/supabase";
 
 type Mode = "login" | "signup";
 type WorkspaceState = { id: string; name: string; slug: string; role: "owner" | "member" } | null;
 type WorkspaceLockConfig = { configured: boolean; lock_type: WorkspaceLockType; updated_at?: string | null };
-type AppAccess = { status: "pending" | "free" | "trial" | "paid" | "suspended" | "admin"; is_paid: boolean; free_slot: boolean; trial_started_at: string | null; trial_ends_at: string | null; is_admin: boolean; has_access: boolean };
 
 function parseWorkspaceLockConfig(value: unknown): WorkspaceLockConfig {
   if (value && typeof value === "object") {
@@ -61,7 +58,7 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
   }
 
   if (normalized.includes("email not confirmed")) {
-    return "البريد غير مؤكّد بعد. أدخل رمز التحقق المرسل من Neon إلى بريدك الإلكتروني.";
+    return "البريد غير مؤكّد بعد. افتح رسالة التأكيد التي أرسلناها إلى بريدك الإلكتروني.";
   }
 
   if (normalized.includes("password should be at least")) {
@@ -72,11 +69,7 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
 }
 
 export default function CloudAuthGate() {
-  const [session, setSession] = useState<Awaited<ReturnType<typeof getNeonSession>>>(null);
-  const [appAccess, setAppAccess] = useState<AppAccess | null>(null);
-  const [accessLoading, setAccessLoading] = useState(false);
-  const [accessError, setAccessError] = useState(false);
-  const [accessRetry, setAccessRetry] = useState(0);
+  const [session, setSession] = useState<Awaited<ReturnType<typeof getSupabaseSession>>>(null);
   const [workspace, setWorkspace] = useState<WorkspaceState>(null);
   const [availableWorkspaces, setAvailableWorkspaces] = useState<WorkspaceOption[]>([]);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceState>(null);
@@ -95,7 +88,6 @@ export default function CloudAuthGate() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [verificationCode, setVerificationCode] = useState("");
   const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState("");
@@ -127,11 +119,11 @@ export default function CloudAuthGate() {
 
   useEffect(() => {
     let active = true;
-    if (!neonClient) {
+    if (!supabase) {
       setLoading(false);
       return;
     }
-    void getNeonSession().then((current) => {
+    void getSupabaseSession().then((current) => {
       if (active) {
         setSession(current);
         setLoading(false);
@@ -139,7 +131,7 @@ export default function CloudAuthGate() {
     }).catch(() => {
       if (active) setLoading(false);
     });
-    const { data } = onNeonAuthStateChange((_event, nextSession) => {
+    const { data } = onSupabaseAuthStateChange((_event, nextSession) => {
       if (active) setSession(nextSession);
     });
     return () => {
@@ -149,29 +141,13 @@ export default function CloudAuthGate() {
   }, []);
 
   useEffect(() => {
-    if (!session || !neonClient || awaitingEmailVerification) {
-      setAppAccess(null); setAccessLoading(false); setAccessError(false); return;
-    }
-    let active = true;
-    setAccessLoading(true); setAccessError(false);
-    void Promise.resolve(neonClient.rpc("get_my_app_access")).then(({ data, error }) => {
-      if (error) throw error;
-      if (active) { setAppAccess(data as AppAccess); setAccessError(false); }
-    }).catch((error) => {
-      console.error("[AleppoCenterCash] app access check failed", error);
-      if (active) { setAppAccess(null); setAccessError(true); }
-    }).finally(() => { if (active) setAccessLoading(false); });
-    return () => { active = false; };
-  }, [session?.user.id, awaitingEmailVerification, accessRetry]);
-
-  useEffect(() => {
-    if (!session || !neonClient || awaitingEmailVerification || !appAccess?.has_access || routeSlug === "ADMIN") {
+    if (!session || !supabase || awaitingEmailVerification) {
       setWorkspace(null);
       setWorkspaceLoading(false);
       return;
     }
 
-    const client = neonClient;
+    const client = supabase;
     let active = true;
     if (routeSlug && workspaceUnlockInProgressRef.current) return;
     setWorkspace(null);
@@ -278,12 +254,12 @@ export default function CloudAuthGate() {
     return () => {
       active = false;
     };
-  }, [session?.user.id, routeSlug, awaitingEmailVerification, workspaceLoadRetry, appAccess?.has_access]);
+  }, [session?.user.id, routeSlug, awaitingEmailVerification, workspaceLoadRetry]);
 
-  // Load the shared lock mode from Neon for the currently selected workspace.
+  // Load the shared lock mode from Supabase for the currently selected workspace.
   // Its secret hash never leaves the database; only the mode is returned here.
   useEffect(() => {
-    if (!session || !neonClient || !pendingWorkspace) {
+    if (!session || !supabase || !pendingWorkspace) {
       setPendingLockConfig(null);
       setPendingLockConfigWorkspaceId(null);
       setPendingLockLoading(false);
@@ -300,7 +276,7 @@ export default function CloudAuthGate() {
 
     const loadLock = async () => {
       try {
-        const { data, error } = await neonClient!.rpc("get_workspace_lock_config", {
+        const { data, error } = await supabase!.rpc("get_workspace_lock_config", {
           target_workspace: pendingWorkspace.id,
         });
         if (error) throw error;
@@ -335,12 +311,12 @@ export default function CloudAuthGate() {
   // When the owner changes the shared lock, return every currently open member
   // session to the workspace gate; removing the lock opens pending members directly.
   useEffect(() => {
-    if (!session || !neonClient) return;
+    if (!session || !supabase) return;
     const watchedWorkspace = workspace ?? pendingWorkspace;
     if (!watchedWorkspace) return;
 
     const workspaceId = watchedWorkspace.id;
-    const channel = neonClient
+    const channel = supabase
       .channel("workspace-lock-enforcement-" + workspaceId)
       .on("postgres_changes", {
         event: "*",
@@ -388,13 +364,12 @@ export default function CloudAuthGate() {
       .subscribe();
 
     return () => {
-      void neonClient?.removeChannel(channel);
+      void supabase?.removeChannel(channel);
     };
   }, [session?.user.id, workspace?.id, pendingWorkspace?.id]);
 
   const submitAuth = async () => {
     const cleanEmail = normalizeEmail(email);
-
     if (mode === "signup" && signupCooldownUntil > Date.now()) {
       const seconds = Math.max(1, Math.ceil((signupCooldownUntil - Date.now()) / 1000));
       toast.info(`تم طلب رسالة تأكيد. انتظر ${seconds} ثانية فقط ولا تعيد الإرسال قبلها.`);
@@ -415,14 +390,14 @@ export default function CloudAuthGate() {
         ? await signInWithPassword(cleanEmail, password)
         : await signUpWithPassword(cleanEmail, password);
       if (result.error) throw result.error;
-      if (mode === "signup") {
-        setVerificationCode("");
+      if (mode === "signup" && !result.data.session) {
         setAwaitingEmailVerification(true);
         const cooldown = Date.now() + 60 * 1000;
         signupCooldownUntilMemory = cooldown;
         setSignupCooldownUntil(cooldown);
-        toast.success("تم إنشاء الحساب. أدخل رمز التحقق الذي أرسلناه إلى بريدك الإلكتروني.");
+        toast.success("تم إنشاء الحساب. افتح رسالة التأكيد واضغط الرابط الموجود فيها، ثم ارجع إلى التطبيق.");
       } else {
+        setAwaitingEmailVerification(false);
         toast.success(mode === "login" ? "أهلا فيك" : "انعمل الحساب بنجاح");
       }
       setPassword("");
@@ -436,10 +411,9 @@ export default function CloudAuthGate() {
         }
       }
       const rawMessage = error instanceof Error ? error.message.toLowerCase() : String(error ?? "").toLowerCase();
-      if (mode === "login" && (rawMessage.includes("email not confirmed") || rawMessage.includes("email is not verified") || rawMessage.includes("verification required"))) {
-        setVerificationCode("");
+      if (mode === "login" && rawMessage.includes("email not confirmed")) {
         setAwaitingEmailVerification(true);
-        toast.info("هذا البريد يحتاج تأكيداً. أدخل رمز التحقق الذي أرسله الخادم إلى بريدك.");
+        toast.info("هذا البريد يحتاج تأكيداً. افتح رسالة التأكيد الموجودة في بريدك، ثم ارجع وسجّل الدخول.");
       } else {
         toast.error(getAuthErrorMessage(error, mode));
       }
@@ -456,31 +430,9 @@ export default function CloudAuthGate() {
     }
     setBusy(true);
     try {
-      const result = await resendNeonEmailVerification(cleanEmail);
+      const result = await resendSupabaseEmailVerification(cleanEmail);
       if (result.error) throw result.error;
-      toast.success("تم طلب رمز تحقق جديد. افحص البريد الوارد ومجلد الرسائل غير المرغوبة.");
-    } catch (error) {
-      toast.error(getAuthErrorMessage(error, "signup"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const submitEmailVerification = async () => {
-    const cleanEmail = normalizeEmail(email);
-    const code = verificationCode.trim();
-    if (!isValidEmail(cleanEmail) || !/^\d{6}$/.test(code)) {
-      toast.error("أدخل رمز التحقق المكوّن من ٦ أرقام.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const result = await verifyNeonEmailOtp(cleanEmail, code);
-      if (result.error) throw result.error;
-      setAwaitingEmailVerification(false);
-      setVerificationCode("");
-      setSession(await getNeonSession());
-      toast.success("تم تأكيد البريد وتسجيل الدخول بنجاح.");
+      toast.success("تم إرسال رسالة تأكيد جديدة. افحص البريد الوارد ومجلد الرسائل غير المرغوبة.");
     } catch (error) {
       toast.error(getAuthErrorMessage(error, "signup"));
     } finally {
@@ -489,10 +441,10 @@ export default function CloudAuthGate() {
   };
 
   const createWorkspace = async () => {
-    if (!neonClient || !workspaceName.trim() || !session) return;
+    if (!supabase || !workspaceName.trim() || !session) return;
     setBusy(true);
     try {
-      const { data, error } = await neonClient.rpc("create_workspace", {
+      const { data, error } = await supabase.rpc("create_workspace", {
         workspace_name: workspaceName.trim(),
         display_name: displayName.trim(),
       });
@@ -509,14 +461,14 @@ export default function CloudAuthGate() {
       let workspaceRow: { id: string; name: string; slug: string } | null = null;
       let confirmationError: unknown = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
-        const membershipResult = await neonClient
+        const membershipResult = await supabase
           .from("workspace_members")
           .select("workspace_id, role")
           .eq("user_id", session.user.id)
           .eq("active", true)
           .eq("workspace_id", createdWorkspaceId)
           .maybeSingle();
-        const workspaceResult = await neonClient
+        const workspaceResult = await supabase
           .from("workspaces")
           .select("id, name, slug")
           .eq("id", createdWorkspaceId)
@@ -557,7 +509,7 @@ export default function CloudAuthGate() {
   };
 
   const enterWorkspace = async () => {
-    if (!neonClient || !session || !pendingWorkspace || pendingLockLoading || pendingLockError || !pendingLockConfig || pendingLockConfigWorkspaceId !== pendingWorkspace.id) return;
+    if (!supabase || !session || !pendingWorkspace || pendingLockLoading || pendingLockError || !pendingLockConfig || pendingLockConfigWorkspaceId !== pendingWorkspace.id) return;
     const targetWorkspace = pendingWorkspace;
     const lockConfig = pendingLockConfig;
     if (lockConfig.configured && !workspacePassword) return;
@@ -565,7 +517,7 @@ export default function CloudAuthGate() {
     setBusy(true);
     try {
       if (lockConfig?.configured) {
-        const { data, error } = await neonClient.rpc("verify_workspace_lock", {
+        const { data, error } = await supabase.rpc("verify_workspace_lock", {
           target_workspace: targetWorkspace.id,
           provided_credential: workspacePassword,
         });
@@ -602,13 +554,13 @@ export default function CloudAuthGate() {
 
   const joinWorkspace = async (requestedWorkspaceId?: string) => {
     const targetId = (requestedWorkspaceId ?? workspaceId).trim();
-    if (!neonClient || !targetId || !session) return;
+    if (!supabase || !targetId || !session) return;
     setBusy(true);
     try {
-      const { data, error } = await neonClient.rpc("join_workspace", { target_workspace: targetId });
+      const { data, error } = await supabase.rpc("join_workspace", { target_workspace: targetId });
       if (error) throw error;
 
-      const { data: membership, error: membershipError } = await neonClient
+      const { data: membership, error: membershipError } = await supabase
         .from("workspace_members")
         .select("workspace_id, role, workspaces(name, slug)")
         .eq("user_id", session?.user.id ?? "")
@@ -641,7 +593,7 @@ export default function CloudAuthGate() {
   };
 
   if (loading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نجهّز الدخول…</div>;
-  if (!isNeonConfigured || !neonClient) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Neon غير مهيأ. الوضع المحلي غير متاح.</span></main>;
+  if (!isSupabaseConfigured || !supabase) return <main className="cloud-loading"><strong>Cloud Only</strong><span>الاتصال بـ Supabase غير مهيأ. الوضع المحلي غير متاح.</span></main>;
   if (session && !awaitingEmailVerification && workspace) return (
     <Home
       cloudUser={session.user}
@@ -658,12 +610,12 @@ export default function CloudAuthGate() {
         await joinWorkspace(targetId);
       }}
       onDeleteWorkspace={async () => {
-        if (!neonClient || !workspace) return;
+        if (!supabase || !workspace) return;
         setBusy(true);
         try {
-          const { error } = await neonClient.rpc("delete_my_workspace", { target_workspace: workspace.id });
+          const { error } = await supabase.rpc("delete_my_workspace", { target_workspace: workspace.id });
           if (error) throw error;
-          await refreshNeonSession();
+          await refreshSupabaseSession();
           toast.success("انحذفت مساحة العمل نهائياً");
           setWorkspace(null);
           setPendingWorkspace(null);
@@ -679,10 +631,10 @@ export default function CloudAuthGate() {
       onCreateWorkspace={async (name) => {
         setWorkspaceName(name);
         await (async () => {
-          if (!neonClient || !session) return;
+          if (!supabase || !session) return;
           setBusy(true);
           try {
-            const { data, error } = await neonClient.rpc("create_workspace", {
+            const { data, error } = await supabase.rpc("create_workspace", {
               workspace_name: name.trim(),
               display_name: displayName.trim(),
             });
@@ -693,8 +645,8 @@ export default function CloudAuthGate() {
             if (!createdWorkspaceId) throw new Error("لم يصل معرّف مساحة العمل من الخادم. أعد تحميل الصفحة للتحقق قبل إعادة الإنشاء.");
 
             const [membershipResult, workspaceResult] = await Promise.all([
-              neonClient.from("workspace_members").select("workspace_id, role").eq("user_id", session.user.id).eq("active", true).eq("workspace_id", createdWorkspaceId).maybeSingle(),
-              neonClient.from("workspaces").select("id, name, slug").eq("id", createdWorkspaceId).maybeSingle(),
+              supabase.from("workspace_members").select("workspace_id, role").eq("user_id", session.user.id).eq("active", true).eq("workspace_id", createdWorkspaceId).maybeSingle(),
+              supabase.from("workspaces").select("id, name, slug").eq("id", createdWorkspaceId).maybeSingle(),
             ]);
             if (membershipResult.error) throw membershipResult.error;
             if (workspaceResult.error) throw workspaceResult.error;
@@ -724,24 +676,6 @@ export default function CloudAuthGate() {
       }}
     />
   );
-  if (session && !awaitingEmailVerification && accessLoading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نتحقق من صلاحية الحساب…</div>;
-  if (session && !awaitingEmailVerification && accessError) return (
-    <main className="login-shell" dir="rtl"><section className="login-card"><div className="brand-mark large"><KeyRound size={30} /></div><h1>تعذر التحقق من<br /><em>صلاحية الحساب</em></h1><p className="login-copy">لم نتمكن من التحقق من حالة الموافقة والاشتراك من Neon. لن نسمح بالدخول قبل اكتمال التحقق.</p><button className="primary-btn full" onClick={() => setAccessRetry((value) => value + 1)}>إعادة التحقق <ArrowLeft size={17} /></button><button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>تسجيل الخروج</button></section></main>
-  );
-  if (session && !awaitingEmailVerification && routeSlug === "ADMIN" && appAccess?.is_admin) return <AdminDashboard onBack={() => setLocation("/")} />;
-  if (session && !awaitingEmailVerification && routeSlug === "ADMIN" && !appAccess?.is_admin) return <main className="login-shell" dir="rtl"><section className="login-card"><div className="brand-mark large"><KeyRound size={30} /></div><h1>غير مصرح<br /><em>بالوصول</em></h1><p className="login-copy">لوحة الإدارة مخصصة لحساب الأدمن فقط.</p><button className="primary-btn full" onClick={() => setLocation("/")}>العودة <ArrowLeft size={17} /></button></section></main>;
-  if (session && !awaitingEmailVerification && appAccess && !appAccess.has_access) {
-    const expired = appAccess.status === "trial" && appAccess.trial_ends_at && new Date(appAccess.trial_ends_at).getTime() <= Date.now();
-    const suspended = appAccess.status === "suspended";
-    return <main className="login-shell" dir="rtl"><div className="login-ambient ambient-one" /><div className="login-ambient ambient-two" /><section className="login-card">
-      <div className="brand-mark large"><KeyRound size={30} /></div><div className="eyebrow">ALEPPO CENTER CASH <span>•</span> ACCOUNT REVIEW</div>
-      <h1>{suspended ? "تم إيقاف" : expired ? "انتهت فترة" : "حسابك بانتظار"}<br /><em>{suspended ? "الوصول" : expired ? "التجربة" : "موافقة الإدارة"}</em></h1>
-      <p className="login-copy">{suspended ? "الوصول إلى البرنامج موقوف حالياً. تواصل مع الإدارة عبر واتساب لمراجعة حالة حسابك." : expired ? "انتهت الأيام التجريبية الخمسة. تواصل مع الإدارة لتفعيل الاشتراك ومتابعة استخدام البرنامج." : "تم تسجيل حسابك بنجاح. يرجى الانتظار حتى يوافق الأدمن على دخولك، أو التواصل معه عبر واتساب."}</p>
-      {appAccess.status === "trial" && appAccess.trial_ends_at && <div className="privacy-note"><Clock3 size={16} /> نهاية التجربة: {new Date(appAccess.trial_ends_at).toLocaleString("ar-SY")}</div>}
-      <button className="primary-btn full" onClick={() => setAccessRetry((value) => value + 1)}><RefreshCw size={17} /> تحقق من الموافقة</button><button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>تسجيل الخروج</button>
-    </section></main>;
-  }
-
   if (session && !awaitingEmailVerification && workspaceLoading) return <div className="cloud-loading"><Loader2 className="spin" size={22} /> عم نتحقق من مساحة المحل…</div>;
 
   if (session && !awaitingEmailVerification && workspaceLoadError) return (
@@ -749,9 +683,9 @@ export default function CloudAuthGate() {
       <section className="login-card">
         <div className="brand-mark large"><Building2 size={30} /></div>
         <h1>تعذر تحميل<br /><em>مساحة العمل</em></h1>
-        <p className="login-copy">لم نتمكن من قراءة العضوية والمساحات من Neon. بياناتك على الخادم لم تُحذف، ولن نعرض شاشة إنشاء مساحة جديدة حتى نتأكد من نتيجة القراءة.</p>
+        <p className="login-copy">لم نتمكن من قراءة العضوية والمساحات من Supabase. بياناتك على الخادم لم تُحذف، ولن نعرض شاشة إنشاء مساحة جديدة حتى نتأكد من نتيجة القراءة.</p>
         <button className="primary-btn full" onClick={() => setWorkspaceLoadRetry((value) => value + 1)}><Building2 size={17} /> إعادة فحص بيانات الخادم <ArrowLeft size={17} /></button>
-        <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>تسجيل الخروج</button>
+        <button className="text-btn auth-signout" onClick={() => { void signOutSupabase(); }}>تسجيل الخروج</button>
       </section>
     </main>
   );
@@ -768,7 +702,7 @@ export default function CloudAuthGate() {
           <h1>تعذر تحميل<br /><em>قفل المساحة</em></h1>
           <p className="login-copy">لن نتجاوز قفل مساحة العمل بدون التحقق من إعداد الخادم.</p>
           <button className="primary-btn full" onClick={() => setLockConfigRetry((value) => value + 1)}><KeyRound size={17} /> إعادة المحاولة <ArrowLeft size={17} /></button>
-          <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { void signOutSupabase(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
@@ -826,7 +760,7 @@ export default function CloudAuthGate() {
             <ArrowLeft size={17} />
           </button>
           <div className="privacy-note"><KeyRound size={16} /> {pendingLockConfig?.configured ? "طريقة الدخول مشتركة ومحفوظة على الخادم لجميع أعضاء هذه المساحة." : "يلزم تسجيل الدخول بحسابك وعضوية نشطة؛ لا توجد كلمة مرور إضافية للمساحة."}</div>
-          <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { void signOutSupabase(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
@@ -840,7 +774,6 @@ export default function CloudAuthGate() {
           <div className="eyebrow">ALEPPO CENTER CASH <span>•</span> WORKSPACE</div>
           <h1>خلّينا نجهّز<br /><em>مساحة المحل.</em></h1>
           <p className="login-copy">حسابك جاهز. أنشئ مساحة عمل جديدة، أو اختر صراحةً إحدى المساحات التي تملك عضوية فيها.</p>
-          {appAccess?.is_admin && <button className="secondary-btn full" onClick={() => setLocation("/admin")}><ShieldCheck size={17} /> فتح لوحة إدارة الحسابات</button>}
           {availableWorkspaces.length > 0 && (
             <div className="existing-workspaces">
               <label className="field-label">مساحات العمل الحالية</label>
@@ -870,7 +803,7 @@ export default function CloudAuthGate() {
           <label className="field-label" htmlFor="workspace-id">Workspace ID</label>
           <div className="key-input-wrap"><input id="workspace-id" value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)} placeholder="الصقه هون" dir="ltr" /></div>
           <button className="secondary-btn full" disabled={busy} onClick={() => void joinWorkspace()}><UserPlus size={17} /> انضم لمساحة موجودة</button>
-          <button className="text-btn auth-signout" onClick={() => { void signOutNeon(); }}>مو أنت؟ سجّل خروج</button>
+          <button className="text-btn auth-signout" onClick={() => { void signOutSupabase(); }}>مو أنت؟ سجّل خروج</button>
         </section>
       </main>
     );
@@ -878,6 +811,7 @@ export default function CloudAuthGate() {
 
   return (
     <GlassyLoginForm
+      emailLinkVerification
       mode={mode}
       onModeChange={(nextMode) => {
         setMode(nextMode);
@@ -890,14 +824,10 @@ export default function CloudAuthGate() {
       onPasswordChange={setPassword}
       busy={busy}
       awaitingEmailVerification={awaitingEmailVerification}
-      verificationCode={verificationCode}
-      onVerificationCodeChange={setVerificationCode}
       onSubmit={() => void submitAuth()}
-      onVerifyEmail={() => void submitEmailVerification()}
       onResendVerification={() => void resendEmailVerification()}
       onBackFromVerification={() => {
         setAwaitingEmailVerification(false);
-        setVerificationCode("");
         setMode("login");
       }}
     />
