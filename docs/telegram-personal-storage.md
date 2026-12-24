@@ -18,8 +18,11 @@ Generate an encryption key with:
 openssl rand -base64 32
 ```
 
-## Security boundaries
+## Server authentication boundary
 
+- The browser obtains the short-lived Managed Better Auth access token from the existing Neon session and sends it as `Authorization: Bearer <token>` to same-origin `/api/telegram/*` routes.
+- `server/neonAuth.ts` verifies the EdDSA JWT signature against `${NEON_AUTH_URL}/.well-known/jwks.json`, checks the issuer, expiry, activation time, and subject, then exposes only the verified `sub` as the authenticated app user ID.
+- Never accept an app user ID supplied in the request body as proof of identity. Route handlers must use the ID returned by `getAuthenticatedUserId()`.
 - The browser may initiate a Telegram connection and submit the one-time verification code, but the server must validate the signed-in Neon session on every request.
 - Telegram StringSession values are encrypted with AES-256-GCM before database persistence. The encryption key remains in server environment secrets.
 - The private session table is not granted to `authenticated` or `anon`; browser clients can only read their own non-secret row in `public.telegram_storage_connections`.
@@ -28,4 +31,4 @@ openssl rand -base64 32
 
 ## Current implementation boundary
 
-The database schema and encryption helper are prepared. The live MTProto login/upload API still requires server-side Neon session verification and a direct Neon database connection; do not enable a connect button or report a Telegram account as connected until those checks and the upload round-trip are implemented and tested.
+The database schema, AES-GCM helper, Neon JWT verification middleware, and same-origin authenticated API client are prepared. The live MTProto login/upload API still requires a private Neon PostgreSQL connection and the Telegram MTProto client; do not enable a connect button or report a Telegram account as connected until the login and upload round-trip are implemented and tested.
