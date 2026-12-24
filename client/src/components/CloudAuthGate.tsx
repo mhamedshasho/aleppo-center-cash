@@ -81,6 +81,32 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
   return raw || (mode === "signup" ? "تعذر إنشاء الحساب حالياً." : "تعذر تسجيل الدخول حالياً.");
 }
 
+function getWorkspaceErrorMessage(error: unknown, fallback: string) {
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  const normalized = raw.toLowerCase();
+
+  if (
+    normalized.includes("failed to fetch") ||
+    normalized.includes("networkerror") ||
+    normalized.includes("network error") ||
+    normalized.includes("load failed") ||
+    normalized.includes("fetch failed") ||
+    normalized.includes("err_network") ||
+    normalized.includes("timed out") ||
+    normalized.includes("timeout")
+  ) {
+    return "تعذر الاتصال بخدمة Supabase. تحقق من اتصال الإنترنت ثم أعد المحاولة. لم يتم تأكيد تنفيذ الطلب.";
+  }
+  if (normalized.includes("workspace_limit_reached")) return "وصلت للحد الأقصى: لا يمكن أن تملك أكثر من مساحتين.";
+  if (normalized.includes("workspace_full")) return "هذه المساحة ممتلئة.";
+  if (normalized.includes("already_has_workspace")) return "هذا الحساب مرتبط بمساحتي عمل بالفعل.";
+  if (normalized.includes("not_workspace_owner")) return "هذا الإجراء متاح لمالك مساحة العمل فقط.";
+  if (normalized.includes("workspace_not_found")) return "لم يتم العثور على مساحة العمل. تحقق من Workspace ID.";
+  if (normalized.includes("invalid_workspace_name")) return "اسم مساحة العمل يجب أن يكون بين حرف واحد و١٢٠ حرفاً.";
+  if (normalized.includes("not_authenticated")) return "انتهت جلسة الدخول. سجّل الدخول مجدداً ثم أعد المحاولة.";
+  return raw || fallback;
+}
+
 export default function CloudAuthGate() {
   const [session, setSession] = useState<Awaited<ReturnType<typeof getSupabaseSession>>>(null);
   const [workspace, setWorkspace] = useState<WorkspaceState>(null);
@@ -521,8 +547,7 @@ export default function CloudAuthGate() {
       setLocation("/" + encodeURIComponent(createdWorkspace.slug));
       toast.success("انعملت مساحة المحل — الرابط الخاص فيها صار جاهز");
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      toast.error(message.includes("workspace_limit_reached") ? "وصلت للحد الأقصى: لا يمكن أن تملك أكثر من مساحتين." : message || "تعذر إنشاء مساحة العمل");
+      toast.error(getWorkspaceErrorMessage(error, "تعذر إنشاء مساحة العمل."));
     } finally {
       setBusy(false);
     }
@@ -605,8 +630,7 @@ export default function CloudAuthGate() {
       setLocation("/" + encodeURIComponent(joinedWorkspace.slug));
       toast.success("انضمّيت لمساحة المحل");
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      toast.error(message.includes("workspace_limit_reached") ? "وصلت للحد الأقصى: لا يمكن أن تملك أكثر من مساحتين." : message.includes("workspace_full") ? "هذه المساحة ممتلئة." : message || "تعذر الانضمام. تأكد من Workspace ID");
+      toast.error(getWorkspaceErrorMessage(error, "تعذر الانضمام. تأكد من Workspace ID."));
     } finally {
       setBusy(false);
     }
@@ -641,8 +665,7 @@ export default function CloudAuthGate() {
           setPendingWorkspace(null);
           setLocation("/");
         } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          toast.error(message.includes("not_workspace_owner") ? "حذف مساحة العمل متاح لمالك المساحة فقط." : message || "ما قدرنا نحذف مساحة العمل.");
+          toast.error(getWorkspaceErrorMessage(error, "ما قدرنا نحذف مساحة العمل."));
           throw error;
         } finally {
           setBusy(false);
@@ -686,8 +709,7 @@ export default function CloudAuthGate() {
             setLocation("/" + encodeURIComponent(createdWorkspace.slug));
             toast.success("انعملت مساحة العمل الجديدة");
           } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            toast.error(message.includes("workspace_limit_reached") ? "وصلت للحد الأقصى: لا يمكن أن تملك أكثر من مساحتين." : message || "تعذر إنشاء مساحة العمل");
+            toast.error(getWorkspaceErrorMessage(error, "تعذر إنشاء مساحة العمل."));
             throw error;
           } finally {
             setBusy(false);
