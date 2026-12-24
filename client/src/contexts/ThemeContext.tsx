@@ -44,7 +44,14 @@ function prefersReducedMotion() {
 export function ThemeProvider({ children, defaultTheme = "light", switchable = false, workspaceId: explicitWorkspaceId }: ThemeProviderProps) {
   const [sharedWorkspaceId, setSharedWorkspaceId] = useState<string | null>(() => explicitWorkspaceId ?? (typeof localStorage !== "undefined" ? localStorage.getItem("aleppo-shared-workspace-id") : null));
   const workspaceId = explicitWorkspaceId ?? sharedWorkspaceId;
-  useEffect(() => { if (explicitWorkspaceId) return; const handler = () => setSharedWorkspaceId(localStorage.getItem("aleppo-shared-workspace-id")); window.addEventListener("aleppo-workspace-context", handler); return () => window.removeEventListener("aleppo-workspace-context", handler); }, [explicitWorkspaceId]);
+  useEffect(() => {
+    if (explicitWorkspaceId) return;
+    const syncWorkspace = () => setSharedWorkspaceId(localStorage.getItem("aleppo-shared-workspace-id"));
+    window.addEventListener("aleppo-workspace-context", syncWorkspace);
+    // Read again after the auth gate mounts; this also handles either effect order.
+    syncWorkspace();
+    return () => window.removeEventListener("aleppo-workspace-context", syncWorkspace);
+  }, [explicitWorkspaceId]);
   const [theme, setThemeState] = useState<Theme>(() => {
     if (switchable && typeof localStorage !== "undefined") {
       const stored = localStorage.getItem("theme");
