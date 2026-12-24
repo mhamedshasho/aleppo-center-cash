@@ -94,7 +94,7 @@ export async function signInWithPassword(email: string, password: string) {
 
 export async function signUpWithPassword(email: string, password: string) {
   if (!supabase) throw new Error("Supabase غير مهيأ بعد");
-  return supabase.auth.signUp({ email, password });
+  return supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/" } });
 }
 
 export async function signOutSupabase() {
