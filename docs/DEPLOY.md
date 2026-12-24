@@ -14,7 +14,24 @@ The `.github/workflows/deploy-pages.yml` workflow builds the Vite app from `main
 - Public build variables: `VITE_NEON_DATABASE_URL` and `VITE_NEON_AUTH_URL` (Neon endpoints; not secrets).
 - A `404.html` copy of the app entry point preserves client-side routing on GitHub Pages.
 
-The Android APK, Electron Windows app, and Tauri Windows app load this GitHub Pages URL in their WebView. Web UI and application logic updates are delivered on the next page load/reload. Native bridge, permissions, and operating-system integration changes still require a new installer/APK.
+The Android Capacitor APK and Electron Windows app load this GitHub Pages URL. Web UI and application logic updates are delivered on the next page load/reload. Native bridge, permissions, and operating-system integration changes still require a new installer/APK.
+
+## Automated Android and Windows releases
+
+The `.github/workflows/build-apps.yml` workflow builds:
+
+- Android debug APK (installable, signed with the standard Android debug key).
+- Windows x64 NSIS installer.
+- Windows x64 portable executable.
+
+It runs on pushes to `main` and can also be started manually from the Actions tab. After successful builds it publishes a GitHub Release. Stable download URLs are:
+
+- Android: `https://github.com/mhamedshasho/aleppo-center-cash/releases/latest/download/Aleppo-Center-Cash-Android.apk`
+- Windows installer: `https://github.com/mhamedshasho/aleppo-center-cash/releases/latest/download/Aleppo-Center-Cash-Setup.exe`
+- Windows portable: `https://github.com/mhamedshasho/aleppo-center-cash/releases/latest/download/Aleppo-Center-Cash-Portable.exe`
+
+The first successful workflow run creates the first release with all three files. The Android APK is a debug-signed distribution build, not a Play Store signing configuration. For Play Store publishing, configure a protected upload keystore and signing secrets separately.
+
 
 ## Build and test
 
