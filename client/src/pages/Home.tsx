@@ -1115,7 +1115,15 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
         }
 
         await verifyWorkspaceAccess(cloudWorkspace.id, cloudUser.id);
-        await deleteAccountFromCloud(cloudWorkspace.id, account.remoteId, account.version);
+        await deleteAccountFromCloud(
+          cloudWorkspace.id,
+          account.remoteId,
+          account.version,
+          account.payments.map((payment) => ({
+            id: payment.remoteId ?? "",
+            version: payment.version,
+          })),
+        );
       }
 
       setAccounts(nextAccounts);
