@@ -99,6 +99,13 @@ export default function CloudAuthGate() {
   const routeSlug = location === "/" ? "" : decodeURIComponent(location.replace(/^\/+/, "").split("/")[0]).trim().toUpperCase();
 
   useEffect(() => {
+    if (typeof localStorage === "undefined") return;
+    if (workspace?.id) localStorage.setItem("aleppo-shared-workspace-id", workspace.id);
+    else localStorage.removeItem("aleppo-shared-workspace-id");
+    window.dispatchEvent(new Event("aleppo-workspace-context"));
+  }, [workspace?.id]);
+
+  useEffect(() => {
     if (mode !== "signup") return;
     if (signupCooldownUntilMemory <= Date.now()) {
       setSignupCooldownUntil(0);
