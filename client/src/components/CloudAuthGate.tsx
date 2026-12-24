@@ -64,6 +64,10 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
     return "البريد غير مؤكّد بعد. أدخل رمز التحقق المرسل من Neon إلى بريدك الإلكتروني.";
   }
 
+  if (normalized.includes("failed to fetch") || normalized.includes("networkerror") || normalized.includes("load failed") || normalized.includes("fetch failed")) {
+    return "تعذر الوصول إلى خادم الحسابات. تم تحديث إعدادات اتصال Neon لهذا النطاق؛ حدّث الصفحة وتأكد من اتصال الإنترنت، ثم جرّب مجدداً.";
+  }
+
   if (normalized.includes("password should be at least")) {
     return "كلمة المرور قصيرة. استخدم ٨ محارف أو أكثر.";
   }
@@ -427,6 +431,7 @@ export default function CloudAuthGate() {
       }
       setPassword("");
     } catch (error) {
+      console.error("[AleppoCenterCash] Neon authentication request failed", { mode, error });
       if (mode === "signup") {
         const raw = error instanceof Error ? error.message.toLowerCase() : String(error ?? "").toLowerCase();
         if (raw.includes("email rate limit exceeded") || raw.includes("rate limit exceeded") || raw.includes("over_email_send_rate_limit")) {
