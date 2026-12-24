@@ -8,10 +8,10 @@
 ## 1. نظرة سريعة — Quick overview
 
 **العربي:**  
-المشروع عبارة عن تطبيق محاسبة سحابي مبني بـ React + TypeScript. الواجهة تعمل في المتصفح، وSupabase هو مصدر البيانات السحابي، بينما Vercel يستضيف التطبيق. PostgreSQL هو مصدر الحقيقة للبيانات المحاسبية عند الاتصال بالسحابة.
+المشروع عبارة عن تطبيق محاسبة سحابي مبني بـ React + TypeScript. الواجهة تعمل في المتصفح، وSupabase هو مصدر البيانات السحابي، بينما Cloudflare Pages يستضيف التطبيق. PostgreSQL هو مصدر الحقيقة للبيانات المحاسبية عند الاتصال بالسحابة.
 
 **English:**  
-The project is a cloud accounting application built with React and TypeScript. The UI runs in the browser, Supabase provides the cloud data/authentication layer, and Vercel hosts the application. PostgreSQL is the authoritative accounting data source when connected.
+The project is a cloud accounting application built with React and TypeScript. The UI runs in the browser, Supabase provides the cloud data/authentication layer, and Cloudflare Pages hosts the application. PostgreSQL is the authoritative accounting data source when connected.
 
 ~~~text
 Browser
@@ -778,7 +778,7 @@ Supabase Storage
 6. اختبر الصفحات المشابهة.
 7. اختبر Mobile وDesktop.
 8. شغّل type check/build.
-9. تأكد من أن Vercel deployment أصبح READY.
+9. تأكد من أن Cloudflare Pages deployment أصبح ناجحاً.
 10. أعد تجربة نفس السيناريو الذي سبب المشكلة.
 
 **English:**
@@ -793,7 +793,7 @@ For every bug fix:
 6. Test related pages.
 7. Test mobile and desktop.
 8. Run type-check/build validation.
-9. Verify the Vercel deployment is READY.
+9. Verify the Cloudflare Pages deployment succeeded.
 10. Reproduce the original scenario again after deployment.
 
 ---
