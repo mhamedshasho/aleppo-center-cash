@@ -55,7 +55,7 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - Account transaction history
 - Audit/activity history
 - Workspace-based multi-user access
-- Neon Auth + PostgreSQL
+- Supabase Auth + PostgreSQL
 - GitHub Pages production hosting
 - Android and Windows WebViews load the live hosted application
 - Row Level Security (RLS)
@@ -88,22 +88,19 @@ Production web origin: https://mhamedshasho.github.io/aleppo-center-cash/ (GitHu
 React + TypeScript + Vite
           │
           ▼
-      Neon
-   ┌──────┼────────┐
-   ▼      ▼        ▼
-  Auth  PostgreSQL Data API
-   │      │
-   └──────┼────────┘
-          ▼
-    Database functions
-          │
-          ▼
-   Private restoration
+    Supabase
+   ┌──────┼───────────┐
+   ▼      ▼           ▼
+  Auth  PostgreSQL  Edge Functions
+          │           │
+          ▼           ▼
+         RLS      Backup / restore
+          │       Notifications
 ```
 
 ## Security
 
-- The client uses Neon Data API and Neon Auth endpoints.
+- The client uses `@supabase/supabase-js` with the project's public publishable key. Service-role credentials are restricted to server-side Edge Functions.
 - Database access is protected by RLS.
 - Workspace membership is required.
 - Sensitive server operations run through restricted database functions.
@@ -115,7 +112,7 @@ Never commit secrets, database passwords, service-role keys, access tokens, or p
 
 ## Development
 
-Requirements: Node.js, pnpm 10.x, and access to the configured Neon project.
+Requirements: Node.js, pnpm 10.x, and access to the configured Supabase project.
 
 ```bash
 pnpm install
