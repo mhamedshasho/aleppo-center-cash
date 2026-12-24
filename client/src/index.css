@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/aura.css";
+@import "./styles/aura-live.css";
 @import "./cloud-auth.css";
 @import "./workspace.css";
 @import "./interactive-motion.css";

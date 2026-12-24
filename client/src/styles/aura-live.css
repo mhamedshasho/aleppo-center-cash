@@ -1,0 +1,170 @@
+/* Aura visual layer for the existing Supabase-backed accounting dashboard.
+   Presentation only: all data, routes, forms and mutations remain in Home.tsx. */
+@layer components {
+  html:not(.dark) .app-shell {
+    background:
+      radial-gradient(900px 560px at 88% -12%, rgba(196, 184, 255, .42), transparent 62%),
+      radial-gradient(700px 520px at 4% 92%, rgba(219, 211, 255, .36), transparent 64%),
+      linear-gradient(135deg, #f3f1fc 0%, #f7f6fc 52%, #efedf9 100%) !important;
+    color: #241d4d;
+  }
+  html:not(.dark) .main-area { background: transparent !important; }
+  html:not(.dark) .topbar {
+    background: rgba(248,247,255,.76) !important;
+    border-bottom: 1px solid rgba(115,100,180,.12) !important;
+    backdrop-filter: blur(20px);
+  }
+  html:not(.dark) .breadcrumb { color: #817aa3 !important; }
+  html:not(.dark) .breadcrumb strong { color: #2a2358 !important; }
+  html:not(.dark) .content-wrap { max-width: 1600px; }
+  html:not(.dark) .desktop-sidebar,
+  html:not(.dark) .sidebar.mobile-sidebar {
+    background: linear-gradient(165deg, #29215f 0%, #21194f 56%, #17123d 100%) !important;
+    border-color: rgba(255,255,255,.12) !important;
+    box-shadow: 18px 0 55px rgba(37,27,91,.12) !important;
+  }
+  html:not(.dark) .desktop-nav button.active,
+  html:not(.dark) .main-nav button.active {
+    background: linear-gradient(100deg, rgba(164,147,255,.28), rgba(164,147,255,.10)) !important;
+    box-shadow: inset -3px 0 #c6f36c, 0 8px 22px rgba(8,5,38,.12) !important;
+    color: #fff !important;
+  }
+  html:not(.dark) .desktop-nav button.active svg,
+  html:not(.dark) .main-nav button.active svg { color: #d3f58b !important; }
+  html:not(.dark) .desktop-nav button:hover,
+  html:not(.dark) .main-nav button:hover { background: rgba(255,255,255,.075) !important; color: #fff !important; }
+  html:not(.dark) .desktop-workspace,
+  html:not(.dark) .workspace-switcher {
+    background: rgba(255,255,255,.075) !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+    border-radius: 17px !important;
+  }
+  html:not(.dark) .desktop-cloud-status,
+  html:not(.dark) .local-card {
+    background: rgba(199,244,111,.09) !important;
+    border: 1px solid rgba(199,244,111,.16) !important;
+    border-radius: 16px !important;
+  }
+  html:not(.dark) .page-heading h1 { color: #241d4d !important; letter-spacing: -.045em; }
+  html:not(.dark) .page-heading p,
+  html:not(.dark) .section-head p { color: #8983a7 !important; }
+  html:not(.dark) .eyebrow { color: #8172d2 !important; }
+  html:not(.dark) .hero-summary {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.22) !important;
+    border-radius: 28px !important;
+    background:
+      radial-gradient(400px 240px at 84% 8%, rgba(164,147,255,.34), transparent 70%),
+      linear-gradient(118deg, #30276f 0%, #27205f 54%, #1d174d 100%) !important;
+    box-shadow: 0 28px 65px -32px rgba(39,30,99,.58) !important;
+  }
+  html:not(.dark) .hero-summary::before {
+    border-color: rgba(218,211,255,.18) !important;
+    box-shadow: 0 0 0 34px rgba(218,211,255,.035), 0 0 0 72px rgba(218,211,255,.025) !important;
+  }
+  html:not(.dark) .summary-kicker,
+  html:not(.dark) .summary-meta,
+  html:not(.dark) .summary-breakdown span { color: #c1bbeb !important; }
+  html:not(.dark) .big-total,
+  html:not(.dark) .summary-breakdown strong { color: #fff !important; }
+  html:not(.dark) .orbit-ring { border-color: rgba(217,211,255,.24) !important; }
+  html:not(.dark) .orbit-core {
+    color: #d5f68a !important;
+    border: 1px solid rgba(213,246,138,.42) !important;
+    background: rgba(213,246,138,.10) !important;
+    box-shadow: 0 0 42px rgba(199,244,111,.13) !important;
+  }
+  html:not(.dark) .orbit-core span { color: #e6f8bd !important; }
+  html:not(.dark) .currency-switch {
+    background: rgba(15,10,53,.28) !important;
+    border-color: rgba(255,255,255,.16) !important;
+  }
+  html:not(.dark) .currency-switch button { color: #c8c1ee !important; }
+  html:not(.dark) .currency-switch button.active {
+    background: #d3f58b !important;
+    color: #252052 !important;
+    box-shadow: 0 5px 15px rgba(199,244,111,.18);
+  }
+  html:not(.dark) .stat-card,
+  html:not(.dark) .surface-card,
+  html:not(.dark) .account-card,
+  html:not(.dark) .currency-card,
+  html:not(.dark) .settings-section {
+    background: linear-gradient(160deg, rgba(255,255,255,.94), rgba(250,249,255,.80)) !important;
+    border: 1px solid rgba(255,255,255,.96) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 15px 38px -27px rgba(47,37,105,.34), 0 1px 0 rgba(255,255,255,.9) inset !important;
+    backdrop-filter: blur(18px);
+  }
+  html:not(.dark) .stat-card { padding: 22px !important; }
+  html:not(.dark) .stat-card:hover,
+  html:not(.dark) .surface-card:hover,
+  html:not(.dark) .account-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(153,137,238,.36) !important;
+    box-shadow: 0 22px 42px -26px rgba(57,43,130,.34) !important;
+  }
+  html:not(.dark) .stat-card > span,
+  html:not(.dark) .stat-card small,
+  html:not(.dark) .mini-account span,
+  html:not(.dark) .account-card-footer span { color: #8983a7 !important; }
+  html:not(.dark) .stat-card strong,
+  html:not(.dark) .surface-card h2,
+  html:not(.dark) .account-card-copy h3,
+  html:not(.dark) .mini-account strong { color: #292253 !important; }
+  html:not(.dark) .stat-icon.blue,
+  html:not(.dark) .stat-icon.violet { background: #eeebff !important; color: #7866d6 !important; }
+  html:not(.dark) .stat-icon.mint { background: #eff8df !important; color: #6b9633 !important; }
+  html:not(.dark) .stat-icon.amber { background: #fff2dc !important; color: #c18b37 !important; }
+  html:not(.dark) .payment-row,
+  html:not(.dark) .mini-account,
+  html:not(.dark) .account-card-footer { border-color: rgba(113,99,172,.12) !important; }
+  html:not(.dark) .payment-type.credit { background: #eff8df !important; color: #6d9a36 !important; }
+  html:not(.dark) .payment-type.debit { background: #fff0e8 !important; color: #c57d5a !important; }
+  html:not(.dark) .payment-copy strong { color: #302958 !important; }
+  html:not(.dark) .payment-copy span { color: #9690ae !important; }
+  html:not(.dark) .primary-btn {
+    background: linear-gradient(115deg, #7866d6, #5946b7) !important;
+    color: #fff !important;
+    border-radius: 13px !important;
+    box-shadow: 0 10px 24px rgba(105,86,199,.22) !important;
+  }
+  html:not(.dark) .primary-btn:hover { background: linear-gradient(115deg, #6653c6, #4c3ba7) !important; }
+  html:not(.dark) .secondary-btn,
+  html:not(.dark) .filter-btn,
+  html:not(.dark) .search-box,
+  html:not(.dark) .payment-search {
+    border-color: rgba(117,103,184,.16) !important;
+    border-radius: 13px !important;
+    background: rgba(255,255,255,.72) !important;
+    color: #554b82 !important;
+  }
+  html:not(.dark) .text-btn,
+  html:not(.dark) .back-btn { color: #7564cb !important; }
+  html:not(.dark) .round-icon-btn,
+  html:not(.dark) .card-arrow { background: #f0edff !important; color: #7564cb !important; }
+  html:not(.dark) .saved-state {
+    background: rgba(255,255,255,.72) !important;
+    border: 1px solid rgba(117,103,184,.14) !important;
+    border-radius: 999px !important;
+    color: #61588c !important;
+  }
+  html:not(.dark) .notification-panel,
+  html:not(.dark) .profile-menu,
+  html:not(.dark) .modal-card {
+    border: 1px solid rgba(255,255,255,.92) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 26px 70px rgba(37,27,91,.18) !important;
+  }
+  @media (max-width: 767px) {
+    html:not(.dark) .hero-summary { border-radius: 21px !important; }
+    html:not(.dark) .stat-card { padding: 16px !important; border-radius: 18px !important; }
+    html:not(.dark) .surface-card { border-radius: 19px !important; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.dark) .stat-card,
+    html:not(.dark) .surface-card,
+    html:not(.dark) .account-card { transition: transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease, border-color .24s ease !important; }
+  }
+}
