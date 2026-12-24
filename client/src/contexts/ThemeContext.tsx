@@ -5,7 +5,7 @@ export type Theme = "light" | "dark" | "gold" | "red" | "yellow-black";
 
 interface ThemeContextType {
   theme: Theme;
-  setTheme: (theme: Theme) => void;
+  setTheme: (theme: Theme, from?: HTMLElement) => void;
   toggleTheme?: () => void;
   switchable: boolean;
 }
@@ -21,6 +21,22 @@ interface ThemeProviderProps {
 
 const isTheme = (value: unknown): value is Theme =>
   value === "light" || value === "dark" || value === "gold" || value === "red" || value === "yellow-black";
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+};
+
+function applyThemeToDocument(nextTheme: Theme) {
+  const root = document.documentElement;
+  root.dataset.theme = nextTheme;
+  root.style.colorScheme = nextTheme === "dark" || nextTheme === "red" || nextTheme === "yellow-black" ? "dark" : "light";
+  root.classList.remove("dark", "gold", "red", "yellow-black");
+  if (nextTheme !== "light") root.classList.add(nextTheme);
+}
+
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 export function ThemeProvider({ children, defaultTheme = "light", switchable = false, workspaceId: explicitWorkspaceId }: ThemeProviderProps) {
   const [sharedWorkspaceId, setSharedWorkspaceId] = useState<string | null>(() => explicitWorkspaceId ?? (typeof localStorage !== "undefined" ? localStorage.getItem("aleppo-shared-workspace-id") : null));
@@ -66,8 +82,44 @@ export function ThemeProvider({ children, defaultTheme = "light", switchable = f
     };
   }, [workspaceId, switchable]);
 
-  const setTheme = (nextTheme: Theme) => {
-    setThemeState(nextTheme);
+  const setTheme = (nextTheme: Theme, from?: HTMLElement) => {
+    const commit = () => {
+      setThemeState(nextTheme);
+      applyThemeToDocument(nextTheme);
+    };
+
+    const transitionDocument = document as ViewTransitionDocument;
+    const startViewTransition = transitionDocument.startViewTransition;
+    if (!startViewTransition || prefersReducedMotion()) {
+      commit();
+    } else {
+      const rect = from?.getBoundingClientRect();
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 40;
+      const y = rect ? rect.top + rect.height / 2 : 40;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      const transition = startViewTransition.call(document, commit);
+      void transition.ready
+        .then(() => document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${radius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 450,
+            easing: "ease-out",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        ))
+        .catch(() => {
+          // The theme has already been applied; animation failure must not block it.
+        });
+    }
+
     if (switchable && typeof localStorage !== "undefined") localStorage.setItem("theme", nextTheme);
     const client = neonClient;
     if (switchable && workspaceId && client) {
@@ -77,11 +129,7 @@ export function ThemeProvider({ children, defaultTheme = "light", switchable = f
   };
 
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme === "dark" || theme === "red" || theme === "yellow-black" ? "dark" : "light";
-    root.classList.remove("dark", "gold", "red", "yellow-black");
-    if (theme !== "light") root.classList.add(theme);
+    applyThemeToDocument(theme);
   }, [theme]);
 
   const toggleTheme = switchable
