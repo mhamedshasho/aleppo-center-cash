@@ -41,7 +41,7 @@ export default function AuraDashboardRoute() {
         defaultPage="dashboard"
         showSplash
         onLogout={() => {
-          void signOutSupabase().finally(() => navigate("/", { replace: true }));
+          void signOutSupabase().catch(() => undefined).finally(() => navigate("/", { replace: true }));
         }}
       />
     </div>
