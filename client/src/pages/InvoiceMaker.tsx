@@ -206,8 +206,34 @@ export default function InvoiceMaker({ accounts, onBack, onToggleTheme, theme }:
         if (start > 0) pdf.addPage();
         pdf.addImage(canvas.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, 210, 297, undefined, "FAST");
       }
-      pdf.save("aleppo-center-invoice-" + invoiceNumber + ".pdf");
-      toast.success("تم استخراج الفاتورة PDF");
+      const fileName = "aleppo-center-invoice-" + invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, "-") + ".pdf";
+      const { Capacitor } = await import("@capacitor/core");
+      if (Capacitor.isNativePlatform()) {
+        // Android WebView cannot reliably download jsPDF blob URLs.
+        // Write the PDF to native app storage, then open Android's share/save sheet.
+        const dataUri = pdf.output("datauristring");
+        const base64 = dataUri.slice(dataUri.indexOf(",") + 1);
+        const [{ Directory, Filesystem }, { Share }] = await Promise.all([
+          import("@capacitor/filesystem"),
+          import("@capacitor/share"),
+        ]);
+        const saved = await Filesystem.writeFile({
+          path: "invoices/" + fileName,
+          data: base64,
+          directory: Directory.Cache,
+          recursive: true,
+        });
+        await Share.share({
+          title: "فاتورة رقم " + invoiceNumber,
+          text: "فاتورة من Aleppo Center Cash",
+          url: saved.uri,
+          dialogTitle: "حفظ أو مشاركة الفاتورة",
+        });
+        toast.success("تم إنشاء الفاتورة. اختر حفظ إلى الملفات من قائمة المشاركة.");
+      } else {
+        pdf.save(fileName);
+        toast.success("تم استخراج الفاتورة PDF");
+      }
     } catch (error) {
       console.error(error);
       toast.error("تعذر إنشاء ملف PDF");
