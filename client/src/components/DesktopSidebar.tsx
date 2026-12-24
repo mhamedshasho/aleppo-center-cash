@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -41,7 +40,7 @@ type Props = {
   workspaceName?: string | null;
   workspaceId?: string | null;
   email?: string | null;
-  theme: "light" | "dark" | "gold" | "red" | "yellow-black";
+  theme: "light" | "dark" | "gold" | "red";
   onNavigate: (view: View) => void;
   onToggleTheme: () => void;
   onOpenWorkspaceManager: () => void;
@@ -72,15 +71,14 @@ export default function DesktopSidebar({
   onDeleteAccount,
   onLogout,
 }: Props) {
-  const reduceMotion = useReducedMotion();
   return (
     <aside className="desktop-sidebar" dir="rtl">
       <div className="desktop-brand">
-        <div className="desktop-brand-logo"><img src="/redro-mark.svg" alt="Redro" /></div>
-        <div><strong>Aleppo Center</strong><span>CASH BOOK</span><small className="desktop-brand-parent">A REDRO PRODUCT</small></div>
+        <div className="desktop-brand-logo"><img src="/grok_1790774221995.jpg" alt="Aleppo Center Cash" /></div>
+        <div><strong>Aleppo Center</strong><span>CASH BOOK</span></div>
       </div>
 
-      <motion.button className="desktop-workspace" onClick={onOpenWorkspaceManager} title="إدارة مساحات العمل" whileHover={reduceMotion ? undefined : { y: -2 }} whileTap={reduceMotion ? undefined : { scale: 0.99 }}>
+      <button className="desktop-workspace" onClick={onOpenWorkspaceManager} title="إدارة مساحات العمل">
         <div className="workspace-avatar">AC</div>
         <div className="desktop-workspace-copy">
           <span>المساحة الحالية</span>
@@ -88,23 +86,20 @@ export default function DesktopSidebar({
           <small dir="ltr">{workspaceId ? workspaceId.slice(0, 12) + "…" : "—"}</small>
         </div>
         <ChevronDown size={15} />
-      </motion.button>
+      </button>
 
       <div className="desktop-nav-label">التنقّل</div>
       <nav className="desktop-nav">
         {items.map(({ id, label, icon: Icon }) => (
-          <motion.button
+          <button
             key={id}
             className={view === id || (id === "accounts" && view === "account") ? "active" : ""}
             onClick={() => onNavigate(id)}
-            whileHover={reduceMotion ? undefined : { x: -3 }}
-            whileTap={reduceMotion ? undefined : { scale: 0.985 }}
           >
-            {(view === id || (id === "accounts" && view === "account")) && <motion.span className="desktop-nav-active-indicator" layoutId="desktop-nav-active" transition={{ type: "spring", stiffness: 420, damping: 34 }} aria-hidden="true" />}
             <Icon size={18} />
             <span>{label}</span>
             {id === "accounts" && accountsCount > 0 && <b>{accountsCount}</b>}
-          </motion.button>
+          </button>
         ))}
       </nav>
 
@@ -112,7 +107,7 @@ export default function DesktopSidebar({
 
       <div className="desktop-cloud-status">
         <ShieldCheck size={16} />
-        <div><strong>سحابي وآمن</strong><span>Supabase Database</span></div>
+        <div><strong>سحابي وآمن</strong><span>Supabase</span></div>
         <Check size={15} />
       </div>
 
@@ -126,8 +121,8 @@ export default function DesktopSidebar({
       </div>
 
       <div className="desktop-quick-actions">
-        <button onClick={onToggleTheme} title={theme === "dark" ? "الوضع الفاتح" : theme === "gold" ? "الوضع الذهبي" : theme === "red" ? "الثيم الأحمر" : theme === "yellow-black" ? "Yellow & Black" : "الوضع الداكن"}>
-          {theme === "dark" ? <Sun size={16} /> : theme === "gold" ? <Sparkles size={16} /> : theme === "red" || theme === "yellow-black" ? <Sparkles size={16} /> : <Moon size={16} />}
+        <button onClick={onToggleTheme} title={theme === "dark" ? "الوضع الفاتح" : theme === "gold" ? "الوضع الذهبي" : theme === "red" ? "الثيم الأحمر" : "الوضع الداكن"}>
+          {theme === "dark" ? <Sun size={16} /> : theme === "gold" ? <Sparkles size={16} /> : theme === "red" ? <Heart size={16} /> : <Moon size={16} />}
         </button>
         <button onClick={onBackup} title="النسخ والاستعادة"><ShieldCheck size={16} /></button>
         <button onClick={onCopyWorkspace} title="نسخ Workspace ID"><Copy size={16} /></button>
