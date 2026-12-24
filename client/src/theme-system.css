@@ -1071,3 +1071,10 @@ html[data-theme] .glassy-eye-button:focus-visible {
     background: var(--theme-surface);
   }
 }
+
+
+/* Keep the theme switcher's circular reveal crisp instead of cross-fading both snapshots. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
