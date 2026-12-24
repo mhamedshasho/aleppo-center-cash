@@ -64,6 +64,7 @@ import WorkspaceManager, { type WorkspaceOption } from "@/components/WorkspaceMa
 import { showNativeNotification } from "@/lib/nativeNotifications";
 import { identifyOneSignalUser } from "@/lib/oneSignal";
 import { sendRemoteNotification } from "@/lib/remoteNotifications";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 
 type ReportPalette = { accent: string; accentSoft: string; background: string; surface: string; surfaceAlt: string; text: string; muted: string; border: string; positive: string; negative: string };
 const getReportPalette = (theme: Theme): ReportPalette => ({
@@ -1631,6 +1632,20 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
           )}
         </div>
       </aside>
+      <nav className="mobile-bottom-nav" aria-label="التنقل السريع">
+        {[
+          { id: "dashboard" as View, label: "الرئيسية", icon: HomeIcon },
+          { id: "accounts" as View, label: "الحسابات", icon: WalletCards },
+          { id: "activity" as View, label: "الحركات", icon: Activity },
+          { id: "settings" as View, label: "الإعدادات", icon: Settings },
+        ].map(({ id, label, icon: Icon }) => {
+          const active = view === id || (id === "accounts" && view === "account");
+          return <button key={id} type="button" className={active ? "active" : ""} onClick={() => { setView(id); setShowMobileNav(false); }} aria-current={active ? "page" : undefined}>
+            <Icon size={19} strokeWidth={active ? 2.4 : 1.8} />
+            <span>{label}</span>
+          </button>;
+        })}
+      </nav>
       <section className="main-area">
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setShowMobileNav(true)} aria-label="فتح القائمة"><Menu size={21} /></button>
@@ -1784,18 +1799,12 @@ function DashboardView({ accounts, totals, currency, reduceMotion, onToggleCurre
       .reduce((sum, payment) => sum + (payment.type === "credit" ? payment.amount : -payment.amount), 0);
     return { key, label: new Intl.DateTimeFormat("ar-SY", { weekday: "short" }).format(date), net };
   });
-  const maxTrend = Math.max(1, ...trendDays.map((day) => Math.abs(day.net)));
-  const trendPoints = trendDays.map((day, index) => ({ x: 28 + index * 107, y: 76 - (day.net / maxTrend) * 47 }));
-  const trendLine = trendPoints.reduce((path, point, index) => {
-    if (index === 0) return `M ${point.x} ${point.y}`;
-    const previous = trendPoints[index - 1];
-    const middle = (previous.x + point.x) / 2;
-    return path + ` C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
-  }, "");
-  const trendArea = trendLine + ` L ${trendPoints[trendPoints.length - 1].x} 76 L ${trendPoints[0].x} 76 Z`;
   const sevenDayNet = trendDays.reduce((sum, day) => sum + day.net, 0);
   const paymentCount = accounts.reduce((sum, account) => sum + account.payments.length, 0);
   const currencyPaymentCount = accounts.reduce((sum, account) => sum + account.payments.filter((payment) => payment.currency === currency).length, 0);
+  const accountNet = (account: Account) => account.payments
+    .filter((payment) => payment.currency === currency)
+    .reduce((sum, payment) => sum + (payment.type === "credit" ? payment.amount : -payment.amount), 0);
 
   return <div className="page-enter dashboard-page">
     <div className="page-heading dashboard-heading">
@@ -1825,21 +1834,32 @@ function DashboardView({ accounts, totals, currency, reduceMotion, onToggleCurre
 
     <motion.section className="surface-card dashboard-trend-card" initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.32, delay: reduceMotion ? 0 : 0.12 }}>
       <div className="section-head"><div><h2>الحركة المالية خلال آخر 7 أيام</h2><p>صافي الدفعات اليومية بعملة {currency}، دون خلط العملات.</p></div><div className="dashboard-trend-total"><span>الصافي خلال الفترة</span><strong className={sevenDayNet >= 0 ? "positive" : "negative"}>{sevenDayNet > 0 ? "+" : sevenDayNet < 0 ? "−" : ""}{formatAmount(Math.abs(sevenDayNet), currency)}</strong></div></div>
-      {currencyPaymentCount ? <div className="dashboard-trend-chart">
-        <svg viewBox="0 0 700 132" role="img" aria-label="مخطط صافي الحركة المالية اليومية خلال آخر سبعة أيام" preserveAspectRatio="none">
-          <defs><linearGradient id="dashboard-trend-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--theme-accent)" stopOpacity=".22" /><stop offset="100%" stopColor="var(--theme-accent)" stopOpacity="0" /></linearGradient></defs>
-          <path d="M 28 116 H 670 M 28 76 H 670 M 28 36 H 670" fill="none" stroke="var(--theme-border)" strokeDasharray="4 7" strokeWidth="1" />
-          <path d={trendArea} fill="url(#dashboard-trend-fill)" />
-          <path d={trendLine} fill="none" stroke="var(--theme-accent)" strokeWidth="3" strokeLinecap="round" />
-          {trendPoints.map((point) => <circle key={point.x} cx={point.x} cy={point.y} r="4" fill="var(--theme-surface)" stroke="var(--theme-accent)" strokeWidth="2" />)}
-        </svg>
-        <div className="dashboard-trend-days">{trendDays.map((day) => <span key={day.key}>{day.label}</span>)}</div>
+      {currencyPaymentCount ? <div className="dashboard-trend-chart" role="img" aria-label="مخطط صافي الحركة المالية اليومية خلال آخر سبعة أيام">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={trendDays} margin={{ top: 12, right: 8, left: 8, bottom: 0 }}>
+            <defs>
+              <linearGradient id="cash-trend-gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--theme-accent)" stopOpacity={0.28} />
+                <stop offset="95%" stopColor="var(--theme-accent)" stopOpacity={0.015} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="var(--theme-border)" strokeDasharray="4 6" />
+            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--theme-muted)", fontSize: 11 }} dy={10} />
+            <Tooltip
+              cursor={{ stroke: "var(--theme-border)", strokeDasharray: "4 4" }}
+              contentStyle={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", borderRadius: 12, color: "var(--theme-text)", direction: "rtl", boxShadow: "0 12px 32px rgba(0,0,0,.12)" }}
+              labelStyle={{ color: "var(--theme-muted)", marginBottom: 5, fontSize: 11 }}
+              formatter={(value) => [formatAmount(Number(value ?? 0), currency), "صافي الحركة"]}
+            />
+            <Area type="monotone" dataKey="net" stroke="var(--theme-accent)" strokeWidth={3} fill="url(#cash-trend-gradient)" activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--theme-surface)" }} />
+          </AreaChart>
+        </ResponsiveContainer>
       </div> : <div className="dashboard-trend-empty"><Activity size={20} /><span>سيظهر المخطط بعد تسجيل أول دفعة.</span></div>}
     </motion.section>
 
     <motion.div className="dashboard-columns" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.34, delay: reduceMotion ? 0 : 0.18 }}>
       <section className="surface-card recent-card"><div className="section-head"><div><h2>آخر الحركات</h2><p>أحدث الدفعات المسجّلة في جميع الحسابات</p></div><button className="text-btn" onClick={onGoAccounts}>عرض الحسابات <ArrowLeft size={15} /></button></div>{recentPayments.length ? <div className="payment-list">{recentPayments.map((payment) => <PaymentRow key={payment.id} payment={payment} accountName={payment.accountName} compact />)}</div> : <EmptyState text="لسا ما في حركات" />}</section>
-      <section className="surface-card accounts-mini"><div className="section-head"><div><h2>الحسابات النشطة</h2><p>وصول سريع إلى حساباتك</p></div><button className="round-icon-btn" onClick={onGoAccounts} aria-label="عرض كل الحسابات"><ArrowLeft size={16} /></button></div><div className="mini-accounts">{accounts.slice(0, 4).map((account) => <button key={account.id} className="mini-account" onClick={() => onOpenAccount(account.id)}><div className={`account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><strong>{account.name}</strong><span>{account.owner || "بدون اسم صاحب الحساب"}</span></div><div className="mini-balance">{account.payments.length}<small>حركة</small></div></button>)}{accounts.length > 4 && <button className="dashboard-more-accounts" onClick={onGoAccounts}>عرض {accounts.length - 4} حسابات إضافية <ArrowLeft size={14} /></button>}{!accounts.length && <EmptyState text="أضف أول حساب للبدء" />}</div></section>
+      <section className="surface-card accounts-mini"><div className="section-head"><div><h2>نظرة على الحسابات</h2><p>صافي الرصيد حسب العملة المختارة</p></div><button className="round-icon-btn" onClick={onGoAccounts} aria-label="عرض كل الحسابات"><ArrowLeft size={16} /></button></div><div className="mini-accounts">{accounts.slice(0, 4).map((account) => <button key={account.id} className="mini-account" onClick={() => onOpenAccount(account.id)}><div className={`account-avatar ${account.accent}`}>{account.name.slice(0, 1)}</div><div><strong>{account.name}</strong><span>{account.owner || "بدون اسم صاحب الحساب"}</span></div><div className="mini-balance">{formatAmount(accountNet(account), currency)}<small>{account.payments.length} حركة</small></div></button>)}{accounts.length > 4 && <button className="dashboard-more-accounts" onClick={onGoAccounts}>عرض {accounts.length - 4} حسابات إضافية <ArrowLeft size={14} /></button>}{!accounts.length && <EmptyState text="أضف أول حساب للبدء" />}</div></section>
     </motion.div>
   </div>;
 }
