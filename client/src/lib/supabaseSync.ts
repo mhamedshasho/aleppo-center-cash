@@ -15,6 +15,17 @@ export class SyncConflictError extends Error {
   }
 }
 
+function throwDeleteRpcError(error: { message?: string; code?: string }): never {
+  const message = error.message ?? "";
+  if (message.includes("sync_conflict")) {
+    throw new SyncConflictError("تم تعديل هذا السجل من جهاز آخر. حدّث البيانات ثم أعد المحاولة.");
+  }
+  if (message.includes("expected_version_required")) {
+    throw new SyncConflictError("تعذر تأكيد نسخة السجل. حدّث البيانات ثم أعد محاولة الحذف.");
+  }
+  throw error;
+}
+
 type CloudAccount = {
   id: string;
   workspace_id: string;
@@ -404,24 +415,32 @@ export async function pushLocalAccounts(
   if (!client) throw new Error("Supabase غير مهيأ بعد");
 
   for (const deletion of deletedPaymentIds) {
-    console.info("[AleppoCenterCash] deleting payment through owner RPC", deletion);
+    if (!Number.isSafeInteger(deletion.version) || (deletion.version ?? 0) < 1) {
+      throw new SyncConflictError("تعذر حذف دفعة دون رقم نسخة موثوق. حدّث البيانات ثم أعد المحاولة.");
+    }
+    console.info("[AleppoCenterCash] deleting payment through version-checked owner RPC", deletion);
     const { data, error } = await client.rpc("delete_workspace_payment", {
       target_workspace: workspaceId,
       target_payment: deletion.id,
+      expected_version: deletion.version,
     });
-    if (error) throw error;
+    if (error) throwDeleteRpcError(error);
     if (data === false) {
       console.info("[AleppoCenterCash] payment was already absent", deletion.id);
     }
   }
 
   for (const deletion of deletedAccountIds) {
-    console.info("[AleppoCenterCash] deleting account through owner RPC", deletion);
+    if (!Number.isSafeInteger(deletion.version) || (deletion.version ?? 0) < 1) {
+      throw new SyncConflictError("تعذر حذف حساب دون رقم نسخة موثوق. حدّث البيانات ثم أعد المحاولة.");
+    }
+    console.info("[AleppoCenterCash] deleting account through version-checked owner RPC", deletion);
     const { data, error } = await client.rpc("delete_workspace_account", {
       target_workspace: workspaceId,
       target_account: deletion.id,
+      expected_version: deletion.version,
     });
-    if (error) throw error;
+    if (error) throwDeleteRpcError(error);
     if (data === false) {
       console.info("[AleppoCenterCash] account was already absent", deletion.id);
     }
@@ -516,27 +535,35 @@ export async function pushLocalAccounts(
     }];
   });
 }
-export async function deleteAccountFromCloud(workspaceId: string, accountId: string, _expectedVersion?: number) {
+export async function deleteAccountFromCloud(workspaceId: string, accountId: string, expectedVersion?: number) {
   if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!Number.isSafeInteger(expectedVersion) || (expectedVersion ?? 0) < 1) {
+    throw new SyncConflictError("تعذر حذف حساب دون رقم نسخة موثوق. حدّث البيانات ثم أعد المحاولة.");
+  }
 
   const { error } = await supabase.rpc("delete_workspace_account", {
     target_workspace: workspaceId,
     target_account: accountId,
+    expected_version: expectedVersion,
   });
 
-  if (error) throw error;
+  if (error) throwDeleteRpcError(error);
   return accountId;
 }
 
-export async function deletePaymentFromCloud(workspaceId: string, paymentId: string, _expectedVersion?: number) {
+export async function deletePaymentFromCloud(workspaceId: string, paymentId: string, expectedVersion?: number) {
   if (!supabase) throw new Error("Supabase غير مهيأ بعد");
+  if (!Number.isSafeInteger(expectedVersion) || (expectedVersion ?? 0) < 1) {
+    throw new SyncConflictError("تعذر حذف دفعة دون رقم نسخة موثوق. حدّث البيانات ثم أعد المحاولة.");
+  }
 
   const { error } = await supabase.rpc("delete_workspace_payment", {
     target_workspace: workspaceId,
     target_payment: paymentId,
+    expected_version: expectedVersion,
   });
 
-  if (error) throw error;
+  if (error) throwDeleteRpcError(error);
   return paymentId;
 }
 
