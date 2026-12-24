@@ -1788,9 +1788,10 @@ function DashboardView({ accounts, totals, currency, reduceMotion, onToggleCurre
     const middle = (previous.x + point.x) / 2;
     return path + ` C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
   }, "");
-  const trendArea = trendLine + ` L ${trendPoints[trendPoints.length - 1].x} 116 L ${trendPoints[0].x} 116 Z`;
+  const trendArea = trendLine + ` L ${trendPoints[trendPoints.length - 1].x} 76 L ${trendPoints[0].x} 76 Z`;
   const sevenDayNet = trendDays.reduce((sum, day) => sum + day.net, 0);
   const paymentCount = accounts.reduce((sum, account) => sum + account.payments.length, 0);
+  const currencyPaymentCount = accounts.reduce((sum, account) => sum + account.payments.filter((payment) => payment.currency === currency).length, 0);
 
   return <div className="page-enter dashboard-page">
     <div className="page-heading dashboard-heading">
@@ -1820,7 +1821,7 @@ function DashboardView({ accounts, totals, currency, reduceMotion, onToggleCurre
 
     <motion.section className="surface-card dashboard-trend-card" initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.32, delay: reduceMotion ? 0 : 0.12 }}>
       <div className="section-head"><div><h2>الحركة المالية خلال آخر 7 أيام</h2><p>صافي الدفعات اليومية بعملة {currency}، دون خلط العملات.</p></div><div className="dashboard-trend-total"><span>الصافي خلال الفترة</span><strong className={sevenDayNet >= 0 ? "positive" : "negative"}>{sevenDayNet > 0 ? "+" : sevenDayNet < 0 ? "−" : ""}{formatAmount(Math.abs(sevenDayNet), currency)}</strong></div></div>
-      {paymentCount ? <div className="dashboard-trend-chart">
+      {currencyPaymentCount ? <div className="dashboard-trend-chart">
         <svg viewBox="0 0 700 132" role="img" aria-label="مخطط صافي الحركة المالية اليومية خلال آخر سبعة أيام" preserveAspectRatio="none">
           <defs><linearGradient id="dashboard-trend-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--theme-accent)" stopOpacity=".22" /><stop offset="100%" stopColor="var(--theme-accent)" stopOpacity="0" /></linearGradient></defs>
           <path d="M 28 116 H 670 M 28 76 H 670 M 28 36 H 670" fill="none" stroke="var(--theme-border)" strokeDasharray="4 7" strokeWidth="1" />
