@@ -1,0 +1,118 @@
+/* Responsive dashboard refinement — desktop, tablet and phone. */
+.accountant-dashboard {
+  width: 100%;
+  max-width: 1680px;
+  margin-inline: auto;
+  gap: clamp(16px, 1.65vw, 26px);
+}
+.accountant-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+.accountant-heading > div:first-child { min-width: 0; }
+.accountant-heading .eyebrow { letter-spacing: .035em; }
+.accountant-heading h1 { line-height: 1.16; }
+.accountant-heading-actions { flex: 0 0 auto; }
+.accountant-heading-actions button { min-height: 44px; }
+.accountant-overview {
+  grid-template-columns: minmax(0, 1.65fr) minmax(220px, .75fr);
+  border-radius: 26px;
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--theme-text) 8%, transparent);
+}
+.accountant-overview-main { display: flex; flex-direction: column; align-items: stretch; }
+.accountant-net-value { font-variant-numeric: tabular-nums; }
+.accountant-overview-side > div {
+  padding: 13px 15px;
+  border: 1px solid var(--theme-border);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--theme-surface) 70%, transparent);
+}
+.accountant-kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.accountant-kpi { min-height: 112px; align-items: center; padding: 18px; border-radius: 19px; }
+.accountant-kpi > div { flex: 1; }
+.accountant-kpi strong { font-variant-numeric: tabular-nums; }
+.accountant-panel { border-radius: 22px; }
+.accountant-panel-heading { align-items: center; }
+.accountant-month-chart { height: 210px; }
+.accountant-balance-row, .accountant-recent-row { min-height: 62px; }
+.accountant-dashboard button { -webkit-tap-highlight-color: transparent; }
+.accountant-dashboard button:focus-visible { outline-offset: 4px; }
+
+@media (min-width: 1500px) {
+  .accountant-dashboard { gap: 25px; }
+  .accountant-overview { padding: 38px 42px; }
+  .accountant-kpi { min-height: 126px; padding: 21px; }
+  .accountant-panel { padding: 26px; }
+  .accountant-month-chart { height: 235px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .accountant-overview { grid-template-columns: minmax(0, 1.4fr) minmax(190px, .8fr); gap: 18px; }
+  .accountant-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .accountant-main-grid, .accountant-bottom-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .accountant-dashboard { gap: 15px; }
+  .accountant-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .accountant-heading h1 { font-size: clamp(24px, 6vw, 30px); }
+  .accountant-heading p { max-width: 42ch; line-height: 1.75; }
+  .accountant-heading-actions { display: grid; grid-template-columns: 1fr 1.2fr; width: 100%; gap: 8px; }
+  .accountant-heading-actions button { min-width: 0; min-height: 47px; padding-inline: 10px; justify-content: center; }
+  .accountant-overview { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 19px; border-radius: 21px; }
+  .accountant-overview-top { align-items: center; }
+  .accountant-overview-top > span { font-size: 11px; }
+  .accountant-net-value { margin: 15px 0 14px; font-size: clamp(27px, 7vw, 38px); line-height: 1.28; }
+  .accountant-overview-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .accountant-overview-legend span { align-items: flex-start; flex-wrap: wrap; font-size: 10px; }
+  .accountant-overview-legend b { width: 100%; padding-inline-start: 15px; font-size: 11px; overflow-wrap: anywhere; }
+  .accountant-month-note { margin-top: 17px; padding-top: 13px; line-height: 1.7; }
+  .accountant-overview-side { gap: 9px; padding-top: 13px; }
+  .accountant-overview-side > div { padding: 12px; }
+  .accountant-overview-side strong { font-size: 23px; }
+  .accountant-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .accountant-kpi { min-height: 105px; padding: 12px; gap: 9px; border-radius: 16px; }
+  .accountant-kpi-icon { width: 32px; height: 32px; border-radius: 10px; }
+  .accountant-kpi-icon svg { width: 16px; height: 16px; }
+  .accountant-kpi small { font-size: 9px; line-height: 1.5; }
+  .accountant-kpi strong { font-size: clamp(11px, 3.2vw, 14px); line-height: 1.45; overflow-wrap: anywhere; }
+  .accountant-kpi em { font-size: 8px; line-height: 1.5; }
+  .accountant-main-grid, .accountant-bottom-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .accountant-panel { padding: 16px 14px; border-radius: 18px; }
+  .accountant-panel-heading { gap: 8px; }
+  .accountant-panel-heading h2 { font-size: 15px; }
+  .accountant-panel-heading p { max-width: 34ch; font-size: 9px; }
+  .accountant-month-chart { height: 185px; gap: 7px; padding-top: 12px; }
+  .accountant-bar-track { width: min(17px, 40%); }
+  .accountant-month-column > span { font-size: 9px; }
+  .accountant-month-column > small { font-size: 7px; }
+  .accountant-balance-row, .accountant-recent-row { min-height: 60px; gap: 8px; }
+  .accountant-account-copy strong, .accountant-recent-copy strong { font-size: 10px; }
+  .accountant-account-copy small, .accountant-recent-copy small { font-size: 8px; }
+  .accountant-balance-value, .accountant-recent-amount { max-width: 42%; font-size: 9px; white-space: normal; text-align: end; overflow-wrap: anywhere; }
+  .accountant-check-row { gap: 9px; padding: 13px 0; }
+  .accountant-check-row strong { font-size: 10px; }
+  .accountant-check-row small { line-height: 1.5; }
+  .accountant-review-link { min-height: 43px; }
+}
+@media (max-width: 380px) {
+  .accountant-heading-actions { grid-template-columns: 1fr; }
+  .accountant-kpi-grid { gap: 7px; }
+  .accountant-kpi { min-height: 100px; padding: 10px 9px; gap: 7px; }
+  .accountant-overview { padding: 16px; }
+  .accountant-overview-side strong { font-size: 20px; }
+  .accountant-month-chart { gap: 4px; }
+  .accountant-bar-track { width: 13px; }
+  .accountant-balance-value, .accountant-recent-amount { font-size: 8px; }
+}
+@media (hover: none) {
+  .accountant-kpi:hover { transform: none; }
+  .accountant-balance-row:hover, .accountant-recent-row:hover { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accountant-dashboard *, .accountant-dashboard *::before, .accountant-dashboard *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
