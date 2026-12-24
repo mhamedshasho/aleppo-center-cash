@@ -32,3 +32,8 @@ openssl rand -base64 32
 ## Current implementation boundary
 
 The database schema, AES-GCM helper, Neon JWT verification middleware, and same-origin authenticated API client are prepared. The live MTProto login/upload API still requires a private Neon PostgreSQL connection and the Telegram MTProto client; do not enable a connect button or report a Telegram account as connected until the login and upload round-trip are implemented and tested.
+
+
+### Neon JWT verification
+
+The server validates the EdDSA signature using `${NEON_AUTH_URL}/.well-known/jwks.json` and requires both the JWT `iss` and `aud` claims to equal the origin of `NEON_AUTH_URL`, in accordance with Neon's Managed Better Auth JWT documentation.
