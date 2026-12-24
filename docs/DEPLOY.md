@@ -12,7 +12,15 @@ The build creates the Vite client and the production server bundle. The environm
 
 ## Hosting
 
-The current Manus WebDev project remains the canonical preview. For another static host, configure the build command and output according to that provider's React/Vite integration. Add the two Vite variables as public build-time configuration. Do not add a database password or Supabase secret key to hosting environment variables exposed to the client.
+The application is hosted on Cloudflare Pages:
+
+- Project: `aleppo-center-cash`
+- URL: https://aleppo-center-cash.pages.dev
+- Build command: `pnpm check && pnpm build`
+- Output directory: `dist/public`
+- Production branch: `restore/supabase-backend-2026-12-24` (temporary until the restoration PR is reviewed and merged)
+
+Cloudflare Pages receives only the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` values. Never add a service-role key or database password to client build variables.
 
 ## Supabase production checklist
 
