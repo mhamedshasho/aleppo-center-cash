@@ -224,7 +224,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ["react", "react-dom"],
-          neon: ["@neon/neon-js"],
           jspdf: ["jspdf"],
           html2canvas: ["html2canvas"],
         },

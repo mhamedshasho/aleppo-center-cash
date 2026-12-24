@@ -40,7 +40,7 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - **Android APK:** [Download latest Android APK](https://github.com/mhamedshasho/aleppo-center-cash/releases/latest/download/Aleppo-Center-Cash-Android.apk)
 - **Windows Installer:** [Download latest Windows Installer](https://github.com/mhamedshasho/aleppo-center-cash/releases/latest/download/Aleppo-Center-Cash-Setup.exe)
 - **Windows Portable:** [Download latest Windows Portable](https://github.com/mhamedshasho/aleppo-center-cash/releases/latest/download/Aleppo-Center-Cash-Portable.exe)
-- **Live Web App:** https://mhamedshasho.github.io/aleppo-center-cash/
+- **Live Web App:** https://aleppo-center-cash.pages.dev
 - **All releases:** [Open GitHub Releases](https://github.com/mhamedshasho/aleppo-center-cash/releases)
 
 > Windows builds are x64. The Installer installs the full Electron desktop application. The Portable build is intended to run without installation.
@@ -55,8 +55,8 @@ Arabic RTL cloud accounting for Aleppo Center: accounts, payments, SYP / USD bal
 - Account transaction history
 - Audit/activity history
 - Workspace-based multi-user access
-- Neon Auth + PostgreSQL
-- GitHub Pages production hosting
+- Supabase Auth + PostgreSQL
+- Cloudflare Pages production hosting
 - Android and Windows WebViews load the live hosted application
 - Row Level Security (RLS)
 - Cross-device synchronization
@@ -81,29 +81,26 @@ SYP and USD are calculated independently and are never silently mixed.
 
 ## Architecture
 
-Production web origin: https://mhamedshasho.github.io/aleppo-center-cash/ (GitHub Pages). APK and Windows WebView clients load this hosted app rather than relying on bundled UI assets.
+Production web origin: https://aleppo-center-cash.pages.dev (Cloudflare Pages). APK and Windows WebView clients load this hosted app rather than relying on bundled UI assets.
 
 
 ```text
 React + TypeScript + Vite
           │
           ▼
-      Neon
-   ┌──────┼────────┐
-   ▼      ▼        ▼
-  Auth  PostgreSQL Data API
-   │      │
-   └──────┼────────┘
-          ▼
-    Database functions
-          │
-          ▼
-   Private restoration
+    Supabase
+   ┌──────┼───────────┐
+   ▼      ▼           ▼
+  Auth  PostgreSQL  Edge Functions
+          │           │
+          ▼           ▼
+         RLS      Backup / restore
+          │       Notifications
 ```
 
 ## Security
 
-- The client uses Neon Data API and Neon Auth endpoints.
+- The client uses `@supabase/supabase-js` with the project's public publishable key. Service-role credentials are restricted to server-side Edge Functions.
 - Database access is protected by RLS.
 - Workspace membership is required.
 - Sensitive server operations run through restricted database functions.
@@ -115,7 +112,7 @@ Never commit secrets, database passwords, service-role keys, access tokens, or p
 
 ## Development
 
-Requirements: Node.js, pnpm 10.x, and access to the configured Neon project.
+Requirements: Node.js, pnpm 10.x, and access to the configured Supabase project.
 
 ```bash
 pnpm install

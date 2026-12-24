@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
 import AdminDashboard from "@/components/AdminDashboard";
-import { getNeonSession, neonClient, onNeonAuthStateChange, signOutNeon, type NeonSession } from "@/lib/neonClient";
+import { getSupabaseSession, supabase, onSupabaseAuthStateChange, signOutSupabase } from "@/lib/supabase";
 
 type AccessCheck = { is_admin?: boolean };
 
 export default function AdminRoute() {
-  const [session, setSession] = useState<NeonSession>(null);
+  const [session, setSession] = useState<Awaited<ReturnType<typeof getSupabaseSession>>>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -15,15 +15,15 @@ export default function AdminRoute() {
     let active = true;
     const check = async () => {
       try {
-        const current = await getNeonSession();
+        const current = await getSupabaseSession();
         if (!active) return;
         setSession(current);
-        if (!current || !neonClient) {
+        if (!current || !supabase) {
           setIsAdmin(false);
           setLoading(false);
           return;
         }
-        const { data, error: accessError } = await neonClient.rpc("get_my_app_access");
+        const { data, error: accessError } = await supabase.rpc("get_my_app_access");
         if (accessError) throw accessError;
         if (!active) return;
         setIsAdmin(Boolean((data as AccessCheck | null)?.is_admin));
@@ -35,7 +35,7 @@ export default function AdminRoute() {
       }
     };
     void check();
-    const subscription = onNeonAuthStateChange((_event, next) => {
+    const subscription = onSupabaseAuthStateChange((_event, next) => {
       if (!active) return;
       setSession(next);
       void check();
@@ -68,7 +68,7 @@ export default function AdminRoute() {
         <h1>غير مصرح<br /><em>بالوصول</em></h1>
         <p className="login-copy">هذا الحساب لا يملك صلاحية الأدمن. سجّل الخروج ثم ادخل بالحساب الإداري المعتمد.</p>
         {error && <p className="login-copy">{error}</p>}
-        <button className="primary-btn full" onClick={() => { void signOutNeon().then(() => window.location.assign(import.meta.env.BASE_URL)); }}>تسجيل الخروج <ArrowLeft size={17} /></button>
+        <button className="primary-btn full" onClick={() => { void signOutSupabase().then(() => window.location.assign(import.meta.env.BASE_URL)); }}>تسجيل الخروج <ArrowLeft size={17} /></button>
       </section>
     </main>
   );

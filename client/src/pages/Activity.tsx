@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, UserRound, WalletCards, CreditCard, Trash2, Pencil, Plus, CalendarDays } from "lucide-react";
-import { neonClient } from "@/lib/neonClient";
+import { supabase } from "@/lib/supabase";
 
 type ActivityEntry = {
   id: number;
@@ -100,14 +100,14 @@ function ActivityView({ workspaceId, currentUserId }: Props) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = async () => {
-    if (!neonClient || !workspaceId) {
+    if (!supabase || !workspaceId) {
       setEntries([]);
       setTotalCount(0);
       setLoading(false);
       return;
     }
     setRefreshing(true);
-    let query = neonClient
+    let query = supabase
       .from("audit_log")
       .select("id,workspace_id,user_id,actor_email,action,entity,entity_id,summary,created_at", { count: "exact" })
       .eq("workspace_id", workspaceId);
@@ -138,8 +138,8 @@ function ActivityView({ workspaceId, currentUserId }: Props) {
 
   useEffect(() => {
     void load();
-    if (!neonClient || !workspaceId) return;
-    const channel = neonClient
+    if (!supabase || !workspaceId) return;
+    const channel = supabase
       .channel(`audit-live-${workspaceId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "audit_log", filter: `workspace_id=eq.${workspaceId}` }, (payload) => {
         if (page === 0) {
@@ -157,7 +157,7 @@ function ActivityView({ workspaceId, currentUserId }: Props) {
     return () => {
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       window.removeEventListener("focus", refreshWhenVisible);
-      void neonClient?.removeChannel(channel);
+      void supabase?.removeChannel(channel);
     };
   }, [workspaceId, period, page]);
 
@@ -197,7 +197,7 @@ function ActivityView({ workspaceId, currentUserId }: Props) {
       </div>
 
       {loading ? (
-        <div className="activity-empty">جاري تحميل سجل التعديلات من Neon…</div>
+        <div className="activity-empty">جاري تحميل سجل التعديلات من Supabase…</div>
       ) : (
         <div className="activity-feed">
           {filtered.length === 0 && <div className="activity-empty">لا توجد حركات مسجلة في هذه الفترة.</div>}
