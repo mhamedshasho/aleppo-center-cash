@@ -116,23 +116,10 @@ CREATE POLICY telegram_storage_connections_select_own
   ON public.telegram_storage_connections FOR SELECT TO authenticated
   USING (user_id = (SELECT auth.user_id()::text));
 
-DROP POLICY IF EXISTS telegram_storage_connections_insert_own ON public.telegram_storage_connections;
-CREATE POLICY telegram_storage_connections_insert_own
-  ON public.telegram_storage_connections FOR INSERT TO authenticated
-  WITH CHECK (user_id = (SELECT auth.user_id()::text));
-
-DROP POLICY IF EXISTS telegram_storage_connections_update_own ON public.telegram_storage_connections;
-CREATE POLICY telegram_storage_connections_update_own
-  ON public.telegram_storage_connections FOR UPDATE TO authenticated
-  USING (user_id = (SELECT auth.user_id()::text))
-  WITH CHECK (user_id = (SELECT auth.user_id()::text));
-
-DROP POLICY IF EXISTS telegram_storage_connections_delete_own ON public.telegram_storage_connections;
-CREATE POLICY telegram_storage_connections_delete_own
-  ON public.telegram_storage_connections FOR DELETE TO authenticated
-  USING (user_id = (SELECT auth.user_id()::text));
-
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.telegram_storage_connections TO authenticated;
+-- Only the trusted server may create or change connection status. The browser
+-- receives read-only access to the current user's non-secret status row.
+REVOKE INSERT, UPDATE, DELETE ON public.telegram_storage_connections FROM authenticated;
+GRANT SELECT ON public.telegram_storage_connections TO authenticated;
 
 CREATE TABLE IF NOT EXISTS private.telegram_storage_sessions (
   user_id text PRIMARY KEY,
