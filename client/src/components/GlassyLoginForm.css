@@ -107,3 +107,35 @@
   .glassy-field,.glassy-primary-button,.glassy-outline-button { transition:none; }
   .glassy-auth-card,.glassy-form-content { animation:none!important; }
 }
+
+
+.glassy-verification-message {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.075);
+  color: inherit;
+  text-align: center;
+}
+.glassy-verification-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.glassy-verification-message p {
+  margin: 0;
+  line-height: 1.8;
+  opacity: 0.88;
+}
+.glassy-verification-message strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+}
