@@ -1,0 +1,42 @@
+name: Validate GitHub Pages build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "client/**"
+      - "shared/**"
+      - "vite.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "patches/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable && corepack prepare pnpm@10.4.1 --activate
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Type check
+        run: pnpm check
+      - name: Build for GitHub Pages
+        env:
+          VITE_BASE_PATH: /aleppo-center-cash/
+        run: |
+          pnpm exec vite build
+          test -s dist/public/index.html
+          cp dist/public/index.html dist/public/404.html
+          test -s dist/public/404.html
