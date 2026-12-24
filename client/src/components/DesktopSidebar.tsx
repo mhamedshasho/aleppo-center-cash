@@ -98,7 +98,7 @@ export default function DesktopSidebar({
       <div className="desktop-brand">
         <div className="desktop-brand-logo"><img src="/grok_1790774221995.jpg" alt="Aleppo Center Cash" /></div>
         <div className="desktop-brand-copy"><strong>Aleppo Center</strong><span>CASH BOOK</span></div>
-        <button className="desktop-sidebar-toggle" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "توسيع الشريط الجانبي" : "طي الشريط الجانبي"} data-keyshortcuts="Meta+B Control+B"><ChevronLeft size={17} /></button>
+        <button className="desktop-sidebar-toggle" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "توسيع الشريط الجانبي" : "طي الشريط الجانبي"} aria-keyshortcuts="Meta+B Control+B" data-keyshortcuts="Meta+B Control+B"><ChevronLeft size={17} /></button>
       </div>
 
       <button className="desktop-workspace" onClick={onOpenWorkspaceManager} title="إدارة مساحات العمل">
