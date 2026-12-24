@@ -23,14 +23,18 @@ export default function WorkspaceManager({ currentWorkspaceId, workspaces, onSwi
   const [workspaceId, setWorkspaceId] = useState("");
   const [busyAction, setBusyAction] = useState<"create" | "delete" | string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [actionError, setActionError] = useState("");
   const canCreate = workspaces.length < 2;
   const join = async () => {
     const clean = workspaceId.trim();
     if (!clean || !canCreate || busyAction) return;
     setBusyAction("join");
+    setActionError("");
     try {
       await onJoin(clean);
       setWorkspaceId("");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "تعذر الانضمام إلى مساحة العمل.");
     } finally {
       setBusyAction(null);
     }
@@ -40,9 +44,12 @@ export default function WorkspaceManager({ currentWorkspaceId, workspaces, onSwi
     const clean = name.trim();
     if (!clean || !canCreate || busyAction) return;
     setBusyAction("create");
+    setActionError("");
     try {
       await onCreate(clean);
       setName("");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "تعذر إنشاء مساحة العمل.");
     } finally {
       setBusyAction(null);
     }
@@ -50,8 +57,11 @@ export default function WorkspaceManager({ currentWorkspaceId, workspaces, onSwi
   const remove = async () => {
     if (!current || current.role !== "owner" || busyAction) return;
     setBusyAction("delete");
+    setActionError("");
     try {
       await onDelete();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "تعذر حذف مساحة العمل.");
     } finally {
       setBusyAction(null);
       setConfirmDelete(false);
@@ -68,12 +78,13 @@ export default function WorkspaceManager({ currentWorkspaceId, workspaces, onSwi
           <button className="icon-btn bordered" onClick={onClose} disabled={Boolean(busyAction)} aria-label="إغلاق"><X size={18} /></button>
         </header>
         <div className="workspace-limit"><span>المساحات المستخدمة</span><strong>{workspaces.length} / 2</strong></div>
+        {actionError && <div className="workspace-action-error" role="alert">{actionError}</div>}
         <div className="workspace-list">
           {workspaces.map((workspace) => {
             const active = workspace.id === currentWorkspaceId;
             const switching = busyAction === workspace.id;
             return (
-              <button key={workspace.id} className={"workspace-option " + (active ? "active" : "")} onClick={() => { if (!active && !busyAction) { setBusyAction(workspace.id); void Promise.resolve(onSwitch(workspace)).finally(() => setBusyAction(null)); } }} disabled={Boolean(busyAction)}>
+              <button key={workspace.id} className={"workspace-option " + (active ? "active" : "")} onClick={() => { if (!active && !busyAction) { setBusyAction(workspace.id); void Promise.resolve(onSwitch(workspace)).catch((error) => setActionError(error instanceof Error ? error.message : "تعذر تبديل مساحة العمل.")).finally(() => setBusyAction(null)); } }} disabled={Boolean(busyAction)}>
                 <div className="workspace-option-avatar"><Building2 size={17} /></div>
                 <div className="workspace-option-copy"><strong>{workspace.name}</strong><span dir="ltr">{workspace.slug}</span></div>
                 <span className={"workspace-role " + workspace.role}>{workspace.role === "owner" ? "مالك" : "عضو"}</span>
