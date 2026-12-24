@@ -4206,3 +4206,150 @@ html.red .detail-payments .section-head p {
 .aura-cash-overview .dashboard-quick-action.featured.aura-lime strong,
 .aura-cash-overview .dashboard-quick-action.featured.aura-lime small,
 .aura-cash-overview .dashboard-quick-action.featured.aura-lime > svg { color: #1c1650; }
+
+
+/* Desktop sidebar rail + measured glass navigation pill */
+@media (min-width: 821px) {
+  html body .desktop-sidebar {
+    transition: width .5s cubic-bezier(.32,1.16,.42,1), padding .35s ease;
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+  html body .desktop-sidebar.is-rail {
+    width: 92px !important;
+    align-items: center !important;
+    padding: 14px 10px !important;
+  }
+  html body .app-shell.sidebar-collapsed .main-area {
+    width: calc(100% - 130px) !important;
+    margin-right: 130px !important;
+  }
+  html body .desktop-brand {
+    width: 100%;
+    position: relative;
+    justify-content: center;
+    min-height: 48px;
+  }
+  html body .desktop-sidebar-toggle {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 9px;
+    color: #b8d5ca;
+    background: rgba(255,255,255,.06);
+    cursor: pointer;
+    transition: transform .25s ease, background .2s ease;
+  }
+  html body .desktop-sidebar-toggle:hover {
+    background: rgba(255,255,255,.13);
+  }
+  html body .desktop-sidebar.is-rail .desktop-sidebar-toggle {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    transform: rotate(180deg);
+  }
+  html body .desktop-sidebar.is-rail .desktop-brand-copy,
+  html body .desktop-sidebar.is-rail .desktop-workspace-copy,
+  html body .desktop-sidebar.is-rail .desktop-workspace > svg,
+  html body .desktop-sidebar.is-rail .desktop-cloud-status > div,
+  html body .desktop-sidebar.is-rail .desktop-cloud-status > svg:last-child,
+  html body .desktop-sidebar.is-rail .desktop-profile-copy,
+  html body .desktop-sidebar.is-rail .desktop-profile > svg,
+  html body .desktop-sidebar.is-rail .desktop-nav-label,
+  html body .desktop-sidebar.is-rail .desktop-danger-actions {
+    opacity: 0;
+    transform: translateX(-10px);
+    pointer-events: none;
+    width: 0;
+    overflow: hidden;
+    transition: opacity .11s ease, transform .11s ease;
+  }
+  html body .desktop-sidebar.is-rail .desktop-workspace {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 9px 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  html body .desktop-sidebar.is-rail .desktop-nav {
+    position: relative;
+    width: 100%;
+    isolation: isolate;
+  }
+  html body .desktop-sidebar.is-rail .desktop-nav button {
+    display: flex;
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+  }
+  html body .desktop-sidebar.is-rail .desktop-nav button > span:not(.desktop-nav-active-indicator),
+  html body .desktop-sidebar.is-rail .desktop-nav button > b {
+    display: none;
+  }
+  html body .desktop-sidebar.is-rail .desktop-cloud-status {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 0;
+  }
+  html body .desktop-sidebar.is-rail .desktop-profile {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 9px 0;
+  }
+  html body .desktop-sidebar.is-rail .desktop-quick-actions {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  html body .desktop-nav {
+    position: relative;
+    isolation: isolate;
+  }
+  html body .desktop-nav-active-indicator {
+    position: absolute !important;
+    right: 0;
+    left: 0;
+    bottom: auto;
+    z-index: 0 !important;
+    border: 1px solid rgba(177, 235, 213, .19);
+    border-radius: 12px;
+    background: linear-gradient(110deg, rgba(132, 218, 187, .17), rgba(92, 170, 153, .10));
+    box-shadow: inset 0 1px rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.08);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    pointer-events: none;
+  }
+  html body .desktop-nav button {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html body .desktop-nav button > svg,
+  html body .desktop-nav button > span:not(.desktop-nav-active-indicator),
+  html body .desktop-nav button > b {
+    position: relative;
+    z-index: 1;
+  }
+  html body .desktop-nav button:nth-child(2) > span:not(.desktop-nav-active-indicator) { transition-delay: 150ms; }
+  html body .desktop-nav button:nth-child(3) > span:not(.desktop-nav-active-indicator) { transition-delay: 195ms; }
+  html body .desktop-nav button:nth-child(4) > span:not(.desktop-nav-active-indicator) { transition-delay: 240ms; }
+  html body .desktop-nav button:nth-child(5) > span:not(.desktop-nav-active-indicator) { transition-delay: 285ms; }
+  html body .desktop-nav button:nth-child(6) > span:not(.desktop-nav-active-indicator) { transition-delay: 330ms; }
+  html body .desktop-nav button:nth-child(7) > span:not(.desktop-nav-active-indicator) { transition-delay: 375ms; }
+  html body .desktop-nav button:nth-child(8) > span:not(.desktop-nav-active-indicator) { transition-delay: 420ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .desktop-sidebar,
+  html body .desktop-sidebar-toggle,
+  html body .desktop-nav-active-indicator {
+    transition: none !important;
+    animation: none !important;
+  }
+}
