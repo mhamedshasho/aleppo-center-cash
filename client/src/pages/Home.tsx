@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
   ArrowDownLeft,
@@ -1464,12 +1465,8 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
           </label>
         )}
         <label>اسم الدفعة<input value={paymentDraft.name} onChange={(event) => setPaymentDraft({ ...paymentDraft, name: event.target.value })} placeholder="مثلاً: دفعة بضاعة" /></label><div className="form-grid"><label>المبلغ<input type="number" min="1" step="1" value={paymentDraft.amount} onChange={(event) => setPaymentDraft({ ...paymentDraft, amount: event.target.value })} placeholder="0" /></label><label>العملة<select value={paymentDraft.currency} onChange={(event) => setPaymentDraft({ ...paymentDraft, currency: event.target.value as Currency })}><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label></div><label>التاريخ<input type="date" value={paymentDraft.date} onChange={(event) => setPaymentDraft({ ...paymentDraft, date: event.target.value })} /></label><div className="type-picker"><span>نوع الحركة</span><div><button className={paymentDraft.type === "credit" ? "selected credit" : ""} onClick={() => setPaymentDraft({ ...paymentDraft, type: "credit" })}><ArrowDownLeft size={16} /> له <small>إنت مدين له</small></button><button className={paymentDraft.type === "debit" ? "selected debit" : ""} onClick={() => setPaymentDraft({ ...paymentDraft, type: "debit" })}><ArrowUpRight size={16} /> عليه <small>هو مدين إلك</small></button></div></div><button className="primary-btn full" disabled={mutationBusy} onClick={addPayment}>{mutationBusy ? "جار الحفظ…" : editingPaymentId ? "حفظ التعديل" : "حفظ الدفعة"} <Check size={17} /></button></div></Modal>}
-      {showAccountModal && <Modal title={editingAccountId ? "تعديل الحساب" : "إضافة حساب جديد"} onClose={() => { setShowAccountModal(false); setEditingAccountId(null); setNewAccountName(""); setNewAccountOwner(""); }}><div className="modal-form"><label>اسم الحساب<input value={newAccountName} onChange={(event) => setNewAccountName(event.target.value)} placeholder="مثلاً: محل أبو علي" autoFocus /></label><label>اسم صاحب الحساب<input value={newAccountOwner} onChange={(event) => setNewAccountOwner(event.target.value)} placeholder="مثلاً: أحمد العلي" /></label><button className="primary-btn full" disabled={mutationBusy} onClick={addAccount}>{mutationBusy ? "جار الحفظ…" : editingAccountId ? "حفظ التعديل" : "إضافة الحساب"} <Plus size={17} /></button></div></Modal>}
-    </main>
-  );
-}
-
-function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAccount, onAddPayment, onAddAccount, onGoAccounts }: { accounts: Account[]; totals: Record<Currency, { credit: number; debit: number }>; currency: Currency; onToggleCurrency: () => void; onOpenAccount: (id: number) => void; onAddPayment: () => void; onAddAccount: () => void; onGoAccounts: () => void }) {
+      {showAccountModal && <Modal title={editingAccountId ? "تعديل الحساب" : "إضافة حساب جديد"} onClose={() => { setShowAccountModal(false); setEditingAccountId(null); setNewAccountName(""); setNewAccountOwner(""); }}><div className="modal-form"><label>اسم الحساب<input value={newAccountName} onChange={(event) => setNewAccountName(event.target.value)} placeholder="مثلاً: محل أبو علي" autoFocus /></label><label>اسم صاحب الحساب<input value={newAccountOwner} onChange={(event) => setNewAccountOwner(event.target.value)} placeholder="مثلاً: أحمد العلي" /></label><button className="primary-btn full" disabled={mutationBusy} onClick={addAccount}>{mutationBusy ? "جار الحفظ…" : editingAccountId ? "حفظ التعديل" : "إضافة الحساب"} <Plusfunction DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAccount, onAddPayment, onAddAccount, onGoAccounts }: { accounts: Account[]; totals: Record<Currency, { credit: number; debit: number }>; currency: Currency; onToggleCurrency: () => void; onOpenAccount: (id: number) => void; onAddPayment: () => void; onAddAccount: () => void; onGoAccounts: () => void }) {
+  const reduceMotion = useReducedMotion();
   const now = new Date();
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const todayLabel = new Intl.DateTimeFormat("ar-SY", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
@@ -1506,13 +1503,13 @@ function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAcc
   const inactiveAccounts = accounts.filter((account) => !account.payments.length).length;
   const monthBalance = monthTotals[currency].debit - monthTotals[currency].credit;
 
-  return <div className="page-enter accountant-dashboard">
+  return <motion.div className="page-enter accountant-dashboard" initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}>
     <div className="page-heading accountant-heading">
       <div><div className="eyebrow">{todayLabel}</div><h1>المركز المالي <span>✦</span></h1><p>ملخص تشغيلي للحسابات والحركات المالية في مساحة العمل.</p></div>
       <div className="accountant-heading-actions"><button className="secondary-btn" onClick={onAddAccount}><Plus size={16} /> حساب جديد</button><button className="primary-btn" onClick={onAddPayment}><Plus size={18} /> تسجيل حركة</button></div>
     </div>
 
-    <section className="accountant-overview">
+    <motion.section className="accountant-overview" initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.38, delay: reduceMotion ? 0 : 0.04 }}>
       <div className="accountant-overview-main">
         <div className="accountant-overview-top"><span>صافي الرصيد المسجل</span><div className="accountant-currency-switch" role="group" aria-label="اختيار العملة"><button className={currency === "SYP" ? "active" : ""} onClick={() => currency !== "SYP" && onToggleCurrency()}>ل.س</button><button className={currency === "USD" ? "active" : ""} onClick={() => currency !== "USD" && onToggleCurrency()}>USD</button></div></div>
         <strong className="accountant-net-value">{formatAmount(totals[currency].debit - totals[currency].credit, currency)}</strong>
@@ -1523,14 +1520,14 @@ function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAcc
         <div><span>إجمالي الحسابات</span><strong>{accounts.length.toLocaleString("ar-SY")}</strong><small>حساب ضمن مساحة العمل</small></div>
         <div><span>حركات هذا الشهر</span><strong>{monthTotals[currency].count.toLocaleString("ar-SY")}</strong><small>{currency === "SYP" ? "الليرة السورية" : "الدولار الأميركي"}</small></div>
       </div>
-    </section>
+    </motion.section>
 
     <div className="accountant-kpi-grid">
-      <article className="accountant-kpi"><span className="accountant-kpi-icon neutral"><WalletCards size={18} /></span><div><small>إجمالي الحركات</small><strong>{allPayments.length.toLocaleString("ar-SY")}</strong><em>كل العملات</em></div></article>
-      <article className="accountant-kpi"><span className="accountant-kpi-icon positive"><ArrowDownLeft size={18} /></span><div><small>له · هذا الشهر</small><strong>{formatAmount(monthTotals[currency].credit, currency)}</strong><em>{monthTotals[currency].count.toLocaleString("ar-SY")} حركة بالعملة المحددة</em></div></article>
-      <article className="accountant-kpi"><span className="accountant-kpi-icon negative"><ArrowUpRight size={18} /></span><div><small>عليه · هذا الشهر</small><strong>{formatAmount(monthTotals[currency].debit, currency)}</strong><em>إجمالي الشهر الحالي</em></div></article>
-      <article className="accountant-kpi"><span className="accountant-kpi-icon currency"><CircleDollarSign size={18} /></span><div><small>صافي الليرة السورية</small><strong>{formatAmount(totals.SYP.debit - totals.SYP.credit, "SYP")}</strong><em>من دون تحويل العملات</em></div></article>
-      <article className="accountant-kpi"><span className="accountant-kpi-icon currency"><CircleDollarSign size={18} /></span><div><small>صافي الدولار</small><strong>{formatAmount(totals.USD.debit - totals.USD.credit, "USD")}</strong><em>من دون تحويل العملات</em></div></article>
+      <motion.article className="accountant-kpi" initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.3, delay: reduceMotion ? 0 : 0.08 }}><span className="accountant-kpi-icon neutral"><WalletCards size={18} /></span><div><small>إجمالي الحركات</small><strong>{allPayments.length.toLocaleString("ar-SY")}</strong><em>كل العملات</em></div></motion.article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon positive"><ArrowDownLeft size={18} /></span><div><small>له · هذا الشهر</small><strong>{formatAmount(monthTotals[currency].credit, currency)}</strong><em>{monthTotals[currency].count.toLocaleString("ar-SY")} حركة بالعملة المحددة</em></div></motion.article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon negative"><ArrowUpRight size={18} /></span><div><small>عليه · هذا الشهر</small><strong>{formatAmount(monthTotals[currency].debit, currency)}</strong><em>إجمالي الشهر الحالي</em></div></motion.article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon currency"><CircleDollarSign size={18} /></span><div><small>صافي الليرة السورية</small><strong>{formatAmount(totals.SYP.debit - totals.SYP.credit, "SYP")}</strong><em>من دون تحويل العملات</em></div></motion.article>
+      <article className="accountant-kpi"><span className="accountant-kpi-icon currency"><CircleDollarSign size={18} /></span><div><small>صافي الدولار</small><strong>{formatAmount(totals.USD.debit - totals.USD.credit, "USD")}</strong><em>من دون تحويل العملات</em></div></motion.article>
     </div>
 
     <div className="accountant-main-grid">
@@ -1568,6 +1565,12 @@ function DashboardView({ accounts, totals, currency, onToggleCurrency, onOpenAcc
         <div className="accountant-check-row"><span className="accountant-check-icon"><CalendarDays size={16} /></span><div><strong>حركات الشهر الحالي</strong><small>حسب العملة المختارة في الأعلى.</small></div><b>{monthTotals[currency].count.toLocaleString("ar-SY")}</b></div>
         <div className="accountant-check-row"><span className="accountant-check-icon"><Activity size={16} /></span><div><strong>آخر تاريخ حركة</strong><small>أحدث تاريخ مسجل في الدفتر.</small></div><b>{recentPayments[0] ? formatDate(recentPayments[0].date) : "—"}</b></div>
         <button className="accountant-review-link" onClick={onGoAccounts}>مراجعة الحسابات <ArrowLeft size={15} /></button>
+      </section>
+    </div>
+  </motion.div>;
+}
+
+{15} /></button>
       </section>
     </div>
   </div>;
