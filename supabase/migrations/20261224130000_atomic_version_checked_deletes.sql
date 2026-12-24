@@ -1,3 +1,28 @@
+-- Maintain monotonic versions for optimistic concurrency on every row update.
+-- Clients must never choose the next version themselves.
+CREATE OR REPLACE FUNCTION public.increment_row_version()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  NEW.version := OLD.version + 1;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS accounts_increment_version ON public.accounts;
+CREATE TRIGGER accounts_increment_version
+BEFORE UPDATE ON public.accounts
+FOR EACH ROW
+EXECUTE FUNCTION public.increment_row_version();
+
+DROP TRIGGER IF EXISTS payments_increment_version ON public.payments;
+CREATE TRIGGER payments_increment_version
+BEFORE UPDATE ON public.payments
+FOR EACH ROW
+EXECUTE FUNCTION public.increment_row_version();
+
 -- Prevent stale clients from deleting newer account/payment versions.
 -- Keep the legacy two-argument RPC signatures, but make them fail closed.
 -- New clients must supply the version they last read.
