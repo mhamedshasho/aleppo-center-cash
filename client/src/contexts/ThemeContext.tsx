@@ -6,7 +6,7 @@ export type Theme = "light" | "dark" | "gold" | "red" | "yellow-black";
 interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme, from?: HTMLElement) => void;
-  toggleTheme?: () => void;
+  toggleTheme?: (from?: HTMLElement) => void;
   switchable: boolean;
 }
 
@@ -149,7 +149,7 @@ export function ThemeProvider({ children, defaultTheme = "light", switchable = f
   }, [theme]);
 
   const toggleTheme = switchable
-    ? () => setTheme(theme === "light" ? "dark" : theme === "dark" ? "gold" : theme === "gold" ? "red" : theme === "red" ? "yellow-black" : "light")
+    ? (from?: HTMLElement) => setTheme(theme === "light" ? "dark" : theme === "dark" ? "gold" : theme === "gold" ? "red" : theme === "red" ? "yellow-black" : "light", from)
     : undefined;
 
   return <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, switchable }}>{children}</ThemeContext.Provider>;
