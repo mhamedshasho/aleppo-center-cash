@@ -1,0 +1,104 @@
+/*
+ * Aura Dashboard Kit — self-contained styles.
+ * Everything is scoped under .aura-root so it won't affect the host app.
+ * Requires Tailwind CSS (v3 or v4) already set up in the project, with
+ * preflight/base enabled (the default). Font "Inter" is loaded from Google Fonts.
+ * Tailwind v4 defines layer order (theme, base, components, utilities); these rules
+ * live in "components" so Tailwind utility classes (e.g. text-white) always win.
+ */
+
+@layer components {
+  .aura-root {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #1b1642;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    height: 100%;
+    width: 100%;
+  }
+
+  /* minimal reset in case the host disables preflight (zero specificity so utilities win) */
+  :where(.aura-root, .aura-root *),
+  :where(.aura-root *::before, .aura-root *::after) {
+    box-sizing: border-box;
+  }
+  :where(.aura-root) :where(h1, h2, h3, p) {
+    margin: 0;
+  }
+  :where(.aura-root) :where(button) {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  :where(.aura-root) :where(button:not(:disabled), [role="button"]) {
+    cursor: pointer;
+  }
+  :where(.aura-root) :where(img) {
+    display: block;
+    max-width: 100%;
+  }
+  .aura-root ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .aura-root ::-webkit-scrollbar-thumb {
+    background: rgba(28, 22, 80, 0.18);
+    border-radius: 999px;
+  }
+  .aura-root ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* ---------- surfaces ---------- */
+  .aura-bg {
+    background:
+      radial-gradient(1200px 700px at 12% 0%, #d8d3fb 0%, transparent 55%),
+      radial-gradient(900px 600px at 95% 10%, #f4f1ff 0%, transparent 60%),
+      radial-gradient(900px 700px at 80% 100%, #efe9ff 0%, transparent 60%),
+      linear-gradient(135deg, #e6e3f7 0%, #efedf9 50%, #e9e7f6 100%);
+  }
+  .aura-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.62) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 20px 40px -24px rgba(28, 22, 80, 0.25);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .aura-soft {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .aura-navy {
+    background: linear-gradient(135deg, #2a2477 0%, #1c1650 60%, #171142 100%);
+    box-shadow: 0 24px 48px -24px rgba(28, 22, 80, 0.7);
+  }
+  .aura-lime {
+    background: linear-gradient(180deg, #e4fda8 0%, #c9f26b 100%);
+    color: #1c1650;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.7) inset,
+      0 10px 20px -10px rgba(190, 242, 100, 0.8);
+  }
+  .aura-text-gradient {
+    background: linear-gradient(90deg, #ffffff 0%, #b9b2ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ---------- animations ---------- */
+  @keyframes aura-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .aura-caret {
+    animation: aura-blink 1s step-end infinite;
+  }
+}

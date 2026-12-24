@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@500;600;700;800;900&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./styles/aura.css";
 @import "./cloud-auth.css";
 @import "./workspace.css";
 @import "./interactive-motion.css";
@@ -4182,3 +4183,23 @@ html.red .detail-payments .section-head p {
   .dashboard-page .stat-card:hover,
   .dashboard-page .dashboard-quick-action:hover { transform: none; }
 }
+
+
+/* Aura Dashboard language, adapted to the live accounting dashboard and theme tokens. */
+.aura-cash-overview .aura-card {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--theme-surface) 91%, #e6e3f7 9%);
+  border-color: color-mix(in srgb, var(--theme-border) 82%, #c9c2f2 18%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.42) inset, 0 18px 38px -26px rgba(28,22,80,.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.aura-cash-overview .dashboard-quick-action.featured.aura-lime {
+  border-color: rgba(201,242,107,.58);
+  background: linear-gradient(180deg,#e4fda8 0%,#c9f26b 100%);
+  color: #1c1650;
+  box-shadow: 0 10px 24px -14px rgba(101,135,34,.55), inset 0 1px rgba(255,255,255,.76);
+}
+.aura-cash-overview .dashboard-quick-action.featured.aura-lime strong,
+.aura-cash-overview .dashboard-quick-action.featured.aura-lime small,
+.aura-cash-overview .dashboard-quick-action.featured.aura-lime > svg { color: #1c1650; }
