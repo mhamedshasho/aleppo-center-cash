@@ -49,7 +49,7 @@ export default function GlassyLoginForm({
   };
 
   return (
-    <main className="glassy-auth-scene">
+    <main className="glassy-auth-scene" dir="rtl">
       <div className="glassy-auth-backdrop" aria-hidden="true">
         <div className="glassy-poly glassy-poly-one" />
         <div className="glassy-poly glassy-poly-two" />
@@ -63,12 +63,12 @@ export default function GlassyLoginForm({
         initial={shouldReduceMotion ? false : { opacity: 0, y: 22, scale: .985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={shouldReduceMotion ? { duration: 0 } : { duration: .55, ease: [.22, 1, .36, 1] }}
-        aria-label="Redro account access"
+        aria-label="تسجيل الدخول إلى حساب REDRO"
       >
         <div className="glassy-auth-panel glassy-form-panel">
           <div className="glassy-brand">
             <span className="glassy-brand-mark">A</span>
-            <span className="glassy-brand-name">REDRO <small>ALEPPO CENTER CASH</small></span>
+            <span className="glassy-brand-name">REDRO <small>مركز حلب للحسابات</small></span>
           </div>
 
           <AnimatePresence mode="wait">
@@ -81,17 +81,17 @@ export default function GlassyLoginForm({
               transition={{ duration: .18 }}
             >
               <div className="glassy-mobile-welcome" aria-hidden="true">
-                <span>{isSignup ? "WELCOME TO REDRO" : "HELLO, FRIEND!"}</span>
-                <p>{isSignup ? "Your workspace is just a step away." : "Your workspace, connected."}</p>
+                <span>{isSignup ? "مرحباً بك في REDRO" : "مرحباً بعودتك"}</span>
+                <p>{isSignup ? "مساحة عملك أصبحت أقرب بخطوة واحدة." : "مساحة عملك، متصلة وآمنة."}</p>
               </div>
-              <div className="glassy-kicker"><ShieldCheck size={13} /> SECURE ACCOUNT ACCESS</div>
-              <h1 className="glassy-heading">{awaitingEmailVerification ? "Verify email" : isSignup ? "Create account" : "Login"}</h1>
+              <div className="glassy-kicker"><ShieldCheck size={13} /> دخول آمن إلى حسابك</div>
+              <h1 className="glassy-heading">{awaitingEmailVerification ? "تأكيد البريد الإلكتروني" : isSignup ? "إنشاء حساب" : "تسجيل الدخول"}</h1>
               <p className="glassy-description">
                 {awaitingEmailVerification
-                  ? "Enter the 6-digit verification code sent to your email address."
+                  ? "أدخل رمز التحقق المكوّن من 6 أرقام والمرسل إلى بريدك الإلكتروني."
                   : isSignup
-                    ? "Create your account to access your shared workspace."
-                    : "Welcome back. Sign in to continue to your workspace."}
+                    ? "أنشئ حسابك للوصول إلى مساحة العمل المشتركة."
+                    : "أهلاً بعودتك. سجّل الدخول للمتابعة إلى مساحة عملك."}
               </p>
 
               <form className="glassy-auth-form" onSubmit={submit}>
@@ -105,8 +105,8 @@ export default function GlassyLoginForm({
                       maxLength={6}
                       value={verificationCode}
                       onChange={(event) => onVerificationCodeChange?.(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                      placeholder="Verification code"
-                      aria-label="Verification code"
+                      placeholder="رمز التحقق"
+                      aria-label="رمز التحقق"
                       dir="ltr"
                     />
                   </label>
@@ -119,8 +119,8 @@ export default function GlassyLoginForm({
                         autoComplete="email"
                         value={email}
                         onChange={(event) => onEmailChange(event.target.value)}
-                        placeholder="Username / Email"
-                        aria-label="Username or email"
+                        placeholder="البريد الإلكتروني"
+                        aria-label="البريد الإلكتروني"
                         dir="ltr"
                         required
                       />
@@ -132,8 +132,8 @@ export default function GlassyLoginForm({
                         autoComplete={isSignup ? "new-password" : "current-password"}
                         value={password}
                         onChange={(event) => onPasswordChange(event.target.value)}
-                        placeholder="Password (8 characters minimum)"
-                        aria-label="Password"
+                        placeholder="كلمة المرور (8 محارف على الأقل)"
+                        aria-label="كلمة المرور"
                         dir="ltr"
                         minLength={8}
                         required
@@ -142,7 +142,7 @@ export default function GlassyLoginForm({
                         type="button"
                         className="glassy-eye-button"
                         onClick={() => setShowPassword((visible) => !visible)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                         aria-pressed={showPassword}
                       >{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
                     </label>
@@ -157,22 +157,22 @@ export default function GlassyLoginForm({
                   disabled={busy || (awaitingEmailVerification && verificationCode.length !== 6)}
                 >
                   {busy ? <LoaderCircle className="glassy-spinner" size={17} /> : null}
-                  {awaitingEmailVerification ? "Verify email" : isSignup ? "Create account" : "Login"}
+                  {awaitingEmailVerification ? "تأكيد البريد الإلكتروني" : isSignup ? "إنشاء حساب" : "تسجيل الدخول"}
                   {!busy && <ArrowRight size={17} />}
                 </motion.button>
               </form>
 
               {awaitingEmailVerification ? (
                 <div className="glassy-auth-footer glassy-verification-footer">
-                  <button type="button" onClick={onResendVerification} disabled={busy}>Resend verification code</button>
-                  <button type="button" onClick={onBackFromVerification}>Back to login</button>
+                  <button type="button" onClick={onResendVerification} disabled={busy}>إعادة إرسال رمز التحقق</button>
+                  <button type="button" onClick={onBackFromVerification}>العودة إلى تسجيل الدخول</button>
                 </div>
               ) : (
                 <>
                   <div className="glassy-auth-footer">
-                    <span>{isSignup ? "Already have an account?" : "Don't have an account?"}</span>
+                    <span>{isSignup ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟"}</span>
                     <button type="button" onClick={() => onModeChange(isSignup ? "login" : "signup")}>
-                      {isSignup ? "Login" : "Sign Up"}
+                      {isSignup ? "تسجيل الدخول" : "إنشاء حساب"}
                     </button>
                   </div>
                 </>
@@ -180,7 +180,7 @@ export default function GlassyLoginForm({
             </motion.div>
           </AnimatePresence>
 
-          <div className="glassy-security-note"><LockKeyhole size={13} /> Authentication protected by Neon</div>
+          <div className="glassy-security-note"><LockKeyhole size={13} /> تسجيل الدخول محمي عبر Neon</div>
         </div>
 
         <div className="glassy-auth-panel glassy-welcome-panel">
@@ -188,9 +188,9 @@ export default function GlassyLoginForm({
           <div className="glassy-welcome-orbit glassy-orbit-two" />
           <div className="glassy-welcome-content">
             <span className="glassy-welcome-icon"><Sparkles size={21} /></span>
-            <p className="glassy-welcome-eyebrow">{isSignup ? "GOOD TO HAVE YOU BACK" : "YOUR WORKSPACE, CONNECTED"}</p>
-            <h2>{isSignup ? <>WELCOME<br />BACK!</> : <>HELLO,<br />FRIEND!</>}</h2>
-            <p className="glassy-welcome-copy">{isSignup ? "Already part of the team? Sign in and continue where you left off." : "Enter your personal details and start your journey with us."}</p>
+            <p className="glassy-welcome-eyebrow">{isSignup ? "سعداء بعودتك" : "مساحة عملك، في مكان واحد"}</p>
+            <h2>{isSignup ? <>أهلاً<br />بعودتك!</> : <>أهلاً<br />بك!</>}</h2>
+            <p className="glassy-welcome-copy">{isSignup ? "هل لديك حساب بالفعل؟ سجّل الدخول وتابع عملك." : "أدخل بياناتك للبدء باستخدام مساحة عملك."}</p>
             <motion.button
               type="button"
               className="glassy-outline-button"
@@ -198,14 +198,14 @@ export default function GlassyLoginForm({
               whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
               whileTap={shouldReduceMotion ? undefined : { scale: .99 }}
             >
-              {isSignup ? "Back to Login" : "Create Account"} <ArrowRight size={16} />
+              {isSignup ? "العودة لتسجيل الدخول" : "إنشاء حساب"} <ArrowRight size={16} />
             </motion.button>
           </div>
-          <div className="glassy-panel-caption">ALEPPO CENTER CASH <span>•</span> REDRO</div>
+          <div className="glassy-panel-caption">مركز حلب للحسابات <span>•</span> REDRO</div>
         </div>
         <div className="glassy-center-reflection" aria-hidden="true" />
       </motion.section>
-      <footer className="glassy-page-footer">REDRO ALEPPO CENTER CASH <span>© 2026</span></footer>
+      <footer className="glassy-page-footer">REDRO مركز حلب للحسابات <span>© 2026</span></footer>
     </main>
   );
 }
