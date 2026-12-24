@@ -32,6 +32,9 @@ function applyThemeToDocument(nextTheme: Theme) {
   root.style.colorScheme = nextTheme === "dark" || nextTheme === "red" || nextTheme === "yellow-black" ? "dark" : "light";
   root.classList.remove("dark", "gold", "red", "yellow-black");
   if (nextTheme !== "light") root.classList.add(nextTheme);
+  // Dark-surface themes must also activate the shared dark UI variant.
+  // Without this, html:not(.dark) Aura rules keep painting light cards over them.
+  if (nextTheme === "dark" || nextTheme === "red" || nextTheme === "yellow-black") root.classList.add("dark");
 }
 
 function prefersReducedMotion() {
@@ -61,7 +64,10 @@ export function ThemeProvider({ children, defaultTheme = "light", switchable = f
         console.warn("[AleppoCenterCash] shared theme load failed", error);
         return;
       }
-      if (active && isTheme(data?.theme)) setThemeState(data.theme);
+      if (active && isTheme(data?.theme)) {
+        setThemeState(data.theme);
+        if (typeof localStorage !== "undefined") localStorage.setItem("theme", data.theme);
+      }
       if (!data) {
         const { error: insertError } = await client.from("workspace_settings").insert({ workspace_id: workspaceId, theme });
         if (insertError && insertError.code !== "23505") console.warn("[AleppoCenterCash] shared theme initialize failed", insertError);
