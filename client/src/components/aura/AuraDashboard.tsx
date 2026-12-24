@@ -22,6 +22,13 @@ import Settings from "./pages/Settings";
 
 export type PageKey = "dashboard" | "products" | "users" | "analytics" | "rules" | "gifts" | "tasks" | "security" | "settings" | "logout";
 
+export type AuraAccount = {
+  id: number;
+  name: string;
+  owner: string;
+  payments: { id: number; name: string; amount: number; currency: "SYP" | "USD"; type: "credit" | "debit"; date: string }[];
+};
+
 const navMain: { key: PageKey; label: string; icon: LucideIcon }[] = [
   { key: "dashboard", label: "Dashboard", icon: Home },
   { key: "products", label: "Products", icon: Package },
@@ -164,7 +171,7 @@ export function AppView({
             exit={{ opacity: 0, x: -60 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className={compact ? "p-5" : "p-5 md:p-7"}>{pages[page]()}</div>
+            <div className={compact ? "p-5" : "p-5 md:p-7"}>{page === "dashboard" ? <Dashboard accounts={accounts} workspaceName={workspaceName} /> : pages[page]()}</div>
           </motion.div>
         </AnimatePresence>
       </main>
@@ -192,7 +199,7 @@ export default function AuraDashboard({
   };
   return (
     <div className="aura-root h-full w-full">
-      <AppView page={page} onNavigate={handleNavigate} />
+      <AppView page={page} onNavigate={handleNavigate} accounts={accounts} workspaceName={workspaceName} />
       <AnimatePresence>{booting && <Splash onDone={() => setBooting(false)} />}</AnimatePresence>
     </div>
   );
