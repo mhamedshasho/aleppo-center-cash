@@ -4362,3 +4362,4 @@ html.red .detail-payments .section-head p {
     animation: none !important;
   }
 }
+@import "./dashboard-responsive-polish.css";
