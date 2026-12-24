@@ -1711,18 +1711,22 @@ export default function Home({ cloudUser, cloudWorkspace, availableWorkspaces = 
           }}
           onCreate={async (name) => {
             if (!onCreateWorkspace) return;
-            setShowWorkspaceManager(false);
+            // Keep the manager open until the server confirms creation.
+            // Failed RPC calls must leave the user in the workspace manager.
             await onCreateWorkspace(name);
+            setShowWorkspaceManager(false);
           }}
           onJoin={async (workspaceId) => {
             if (!onJoinWorkspace) return;
-            setShowWorkspaceManager(false);
+            // Do not dismiss the dialog before Neon confirms membership.
             await onJoinWorkspace(workspaceId);
+            setShowWorkspaceManager(false);
           }}
           onDelete={async () => {
-            setShowWorkspaceManager(false);
+            // The workspace is removed from the UI only after the delete RPC succeeds.
             if (onDeleteWorkspace) await onDeleteWorkspace();
             else await resetEverything();
+            setShowWorkspaceManager(false);
           }}
         />
       )}
