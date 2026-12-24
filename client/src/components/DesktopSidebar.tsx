@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { motion } from "framer-motion";
 import {
   Activity,
   BookOpen,
@@ -96,6 +97,14 @@ export default function DesktopSidebar({
             className={view === id || (id === "accounts" && view === "account") ? "active" : ""}
             onClick={() => onNavigate(id)}
           >
+            {(view === id || (id === "accounts" && view === "account")) && (
+              <motion.span
+                layoutId="desktop-nav-active-pill"
+                className="desktop-nav-active-indicator"
+                transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                aria-hidden="true"
+              />
+            )}
             <Icon size={18} />
             <span>{label}</span>
             {id === "accounts" && accountsCount > 0 && <b>{accountsCount}</b>}
