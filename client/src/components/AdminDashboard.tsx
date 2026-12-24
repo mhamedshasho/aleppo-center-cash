@@ -7,7 +7,7 @@ import {
   UserRound, Users, X, Ban
 } from "lucide-react";
 import { toast } from "sonner";
-import { neonClient } from "@/lib/neonClient";
+import { supabase } from "@/lib/supabase";
 
 type AccessStatus = "pending" | "free" | "trial" | "paid" | "suspended" | null;
 type AdminUser = {
@@ -59,14 +59,14 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!neonClient) {
+    if (!supabase) {
       setLoading(false);
-      toast.error("اتصال Neon غير متاح حالياً.");
+      toast.error("اتصال Supabase غير متاح حالياً.");
       return;
     }
     setLoading(true);
     try {
-      const { data, error } = await neonClient.rpc("admin_list_app_users");
+      const { data, error } = await supabase.rpc("admin_list_app_users");
       if (error) throw error;
       setUsers((Array.isArray(data) ? data : []) as AdminUser[]);
     } catch (error) {
@@ -80,14 +80,14 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const runAction = async (user: AdminUser, action: "approve" | "paid" | "suspend") => {
-    if (!neonClient) return;
+    if (!supabase) return;
     setBusyUser(user.user_id);
     try {
       const result = action === "approve"
-        ? await neonClient.rpc("admin_approve_app_user", { target_user: user.user_id })
+        ? await supabase.rpc("admin_approve_app_user", { target_user: user.user_id })
         : action === "paid"
-          ? await neonClient.rpc("admin_set_app_user_paid", { target_user: user.user_id, paid: true })
-          : await neonClient.rpc("admin_suspend_app_user", { target_user: user.user_id });
+          ? await supabase.rpc("admin_set_app_user_paid", { target_user: user.user_id, paid: true })
+          : await supabase.rpc("admin_suspend_app_user", { target_user: user.user_id });
       if (result.error) throw result.error;
       if (action === "approve") {
         const status = (result.data as { status?: string } | null)?.status;
@@ -210,7 +210,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
           <div className="mt-auto">
             <div className="mb-4 rounded-2xl border border-violet-400/15 bg-gradient-to-br from-violet-500/10 to-blue-500/[0.04] p-4">
               <div className="mb-2 flex items-center gap-2 text-violet-200"><ShieldCheck size={16} /><span className="text-xs font-bold">مساحة إدارية آمنة</span></div>
-              <p className="text-[11px] leading-6 text-slate-400">تُنفّذ صلاحيات الحسابات والتحقق منها عبر خادم Neon.</p>
+              <p className="text-[11px] leading-6 text-slate-400">تُنفّذ صلاحيات الحسابات والتحقق منها عبر خادم Supabase.</p>
             </div>
             <button onClick={onBack} className="flex w-full items-center gap-3 rounded-2xl border border-white/[0.07] px-3.5 py-3 text-sm font-semibold text-slate-400 transition hover:border-white/15 hover:bg-white/[0.04] hover:text-white"><LogOut size={17} /> العودة إلى البرنامج <ArrowLeft className="mr-auto" size={15} /></button>
             <div className="mt-4 px-2 text-[10px] text-slate-600">REDRO ADMIN • V15</div>
@@ -269,7 +269,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
                   <GlassCard className="p-5 sm:p-6">
                     <div className="mb-6 flex items-center justify-between"><div><h3 className="font-extrabold text-white">توزيع الحسابات</h3><p className="mt-1 text-[11px] text-slate-500">حسب حالة الوصول الحالية</p></div><span className="grid size-9 place-items-center rounded-xl bg-violet-500/10 text-violet-300"><BarChart3 size={17} /></span></div>
                     <div className="space-y-5">{distribution.map((item) => <div key={item.key}><div className="mb-2 flex items-center justify-between text-xs"><span className="text-slate-300">{item.label}</span><strong className="text-white tabular-nums">{item.count}</strong></div><div className="h-2 overflow-hidden rounded-full bg-white/[0.06]"><motion.div initial={{ width: 0 }} animate={{ width: `${(item.count / maxDistribution) * 100}%` }} transition={{ duration: .7, delay: .12 }} className={`h-full rounded-full bg-gradient-to-l ${item.color}`} /></div></div>)}</div>
-                    <div className="mt-6 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 text-[11px] leading-6 text-slate-500">الأرقام محسوبة مباشرة من قائمة الحسابات التي يعيدها Neon.</div>
+                    <div className="mt-6 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 text-[11px] leading-6 text-slate-500">الأرقام محسوبة مباشرة من قائمة الحسابات التي يعيدها Supabase.</div>
                   </GlassCard>
                   <GlassCard className="overflow-hidden">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] p-5"><div><h3 className="font-extrabold text-white">أحدث الحسابات</h3><p className="mt-1 text-[11px] text-slate-500">آخر الحسابات المسجلة في النظام</p></div><button onClick={() => setPage("accounts")} className="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold text-violet-200 transition hover:bg-white/[0.05]">كل الحسابات <ArrowLeft className="mr-1 inline" size={13} /></button></div>
@@ -288,10 +288,10 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
                 <GlassCard className="p-6"><h3 className="font-extrabold text-white">مؤشرات الإدارة</h3><p className="mt-1 text-xs text-slate-500">ملخص مباشر للحسابات الحالية.</p><div className="mt-5 grid grid-cols-2 gap-3">{[{ label: "الحسابات النشطة", value: activeCount, icon: Activity, color: "text-emerald-300 bg-emerald-400/10" }, { label: "الفترات التجريبية", value: trialCount, icon: Clock3, color: "text-sky-300 bg-sky-400/10" }, { label: "الاشتراكات المدفوعة", value: paidCount, icon: CreditCard, color: "text-violet-300 bg-violet-400/10" }, { label: "المقاعد المجانية", value: freeUsed, icon: BadgeCheck, color: "text-teal-300 bg-teal-400/10" }].map((item) => { const Icon = item.icon; return <div key={item.label} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4"><div className={`mb-4 grid size-9 place-items-center rounded-xl ${item.color}`}><Icon size={17} /></div><div className="text-2xl font-black text-white">{item.value}</div><div className="mt-1 text-[11px] text-slate-500">{item.label}</div></div>; })}</div></GlassCard>
               </div>}
 
-              {page === "settings" && <GlassCard className="max-w-3xl p-6 sm:p-8"><div className="mb-5 flex items-center gap-3"><div className="grid size-11 place-items-center rounded-2xl bg-violet-500/15 text-violet-200"><ShieldCheck size={21} /></div><div><h3 className="font-extrabold text-white">أمان وصلاحيات لوحة الإدارة</h3><p className="mt-1 text-xs text-slate-500">معلومات إعدادات الوصول الحالية</p></div></div><div className="divide-y divide-white/[0.07]">{[{ label: "مصدر بيانات الحسابات", value: "Neon Database" }, { label: "التحقق من صلاحية الأدمن", value: "Server-side RPC" }, { label: "الموافقة على الحسابات", value: "admin_approve_app_user" }, { label: "تفعيل الاشتراك المدفوع", value: "admin_set_app_user_paid" }, { label: "إيقاف الحساب", value: "admin_suspend_app_user" }].map((item) => <div key={item.label} className="flex flex-wrap justify-between gap-2 py-4"><span className="text-xs text-slate-400">{item.label}</span><code className="text-xs text-violet-200">{item.value}</code></div>)}</div><p className="mt-5 rounded-xl border border-emerald-400/10 bg-emerald-400/[0.05] p-4 text-xs leading-6 text-emerald-100/70">واجهة الإدارة لا تمنح الصلاحيات بحد ذاتها؛ كل إجراء حساس يبقى خاضعاً للتحقق داخل Neon.</p></GlassCard>}
+              {page === "settings" && <GlassCard className="max-w-3xl p-6 sm:p-8"><div className="mb-5 flex items-center gap-3"><div className="grid size-11 place-items-center rounded-2xl bg-violet-500/15 text-violet-200"><ShieldCheck size={21} /></div><div><h3 className="font-extrabold text-white">أمان وصلاحيات لوحة الإدارة</h3><p className="mt-1 text-xs text-slate-500">معلومات إعدادات الوصول الحالية</p></div></div><div className="divide-y divide-white/[0.07]">{[{ label: "مصدر بيانات الحسابات", value: "Supabase Database" }, { label: "التحقق من صلاحية الأدمن", value: "Server-side RPC" }, { label: "الموافقة على الحسابات", value: "admin_approve_app_user" }, { label: "تفعيل الاشتراك المدفوع", value: "admin_set_app_user_paid" }, { label: "إيقاف الحساب", value: "admin_suspend_app_user" }].map((item) => <div key={item.label} className="flex flex-wrap justify-between gap-2 py-4"><span className="text-xs text-slate-400">{item.label}</span><code className="text-xs text-violet-200">{item.value}</code></div>)}</div><p className="mt-5 rounded-xl border border-emerald-400/10 bg-emerald-400/[0.05] p-4 text-xs leading-6 text-emerald-100/70">واجهة الإدارة لا تمنح الصلاحيات بحد ذاتها؛ كل إجراء حساس يبقى خاضعاً للتحقق داخل Supabase.</p></GlassCard>}
             </motion.div>
           </AnimatePresence>
-          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-5 text-[10px] text-slate-600"><span>REDRO ALEPPO CENTER CASH · ADMIN CONTROL</span><span>V15 UI · Secure Neon connection</span></footer>
+          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-5 text-[10px] text-slate-600"><span>REDRO ALEPPO CENTER CASH · ADMIN CONTROL</span><span>V15 UI · Secure Supabase connection</span></footer>
         </section>
       </div>
     </main>

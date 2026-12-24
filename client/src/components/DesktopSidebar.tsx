@@ -112,7 +112,7 @@ export default function DesktopSidebar({
 
       <div className="desktop-cloud-status">
         <ShieldCheck size={16} />
-        <div><strong>سحابي وآمن</strong><span>Neon Database</span></div>
+        <div><strong>سحابي وآمن</strong><span>Supabase Database</span></div>
         <Check size={15} />
       </div>
 
