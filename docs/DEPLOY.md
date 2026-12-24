@@ -20,7 +20,7 @@ The application is hosted on Cloudflare Pages:
 - Output directory: `dist/public`
 - Production branch: `restore/supabase-backend-2026-12-24` (temporary until the restoration PR is reviewed and merged)
 
-Cloudflare Pages receives only the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` values. Never add a service-role key or database password to client build variables.
+Cloudflare Pages receives only the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` values. Never add a service-role key or database password to client build variables. In Supabase Authentication → URL Configuration, set the Site URL to `https://aleppo-center-cash.pages.dev` and add `https://aleppo-center-cash.pages.dev/**` to the allowed Redirect URLs.
 
 ## Supabase production checklist
 
