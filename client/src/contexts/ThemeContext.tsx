@@ -85,7 +85,10 @@ export function ThemeProvider({ children, defaultTheme = "light", switchable = f
     const channel = client.channel("workspace-theme-" + workspaceId)
       .on("postgres_changes", { event: "*", schema: "public", table: "workspace_settings", filter: "workspace_id=eq." + workspaceId }, (payload) => {
         const next = (payload.new as { theme?: unknown } | null)?.theme;
-        if (active && isTheme(next)) setThemeState(next);
+        if (active && isTheme(next)) {
+          setThemeState(next);
+          if (typeof localStorage !== "undefined") localStorage.setItem("theme", next);
+        }
       })
       .subscribe();
 
