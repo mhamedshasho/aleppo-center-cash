@@ -10,3 +10,5 @@
 .sync-offline .saved-dot { background: #d8a65d; }
 .sync-conflict { color: var(--theme-negative, #a4544e); }
 .sync-conflict .saved-dot { background: var(--theme-negative, #c24f4b); box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-negative, #c24f4b) 18%, transparent); }
+
+.workspace-action-error{margin:12px 0;padding:11px 13px;border:1px solid rgba(220,70,70,.35);border-radius:12px;background:rgba(220,70,70,.09);color:var(--danger,#c74444);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
