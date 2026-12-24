@@ -47,7 +47,7 @@ type Props = {
   email?: string | null;
   theme: "light" | "dark" | "gold" | "red" | "yellow-black";
   onNavigate: (view: View) => void;
-  onToggleTheme: () => void;
+  onToggleTheme: (from?: HTMLElement) => void;
   onOpenWorkspaceManager: () => void;
   onBackup: () => void;
   onExportFile: () => void;
@@ -147,7 +147,7 @@ export default function DesktopSidebar({
       </div>
 
       <div className="desktop-quick-actions">
-        <button onClick={onToggleTheme} title={theme === "dark" ? "الوضع الفاتح" : theme === "gold" ? "الوضع الذهبي" : theme === "red" ? "الثيم الأحمر" : "الوضع الداكن"}>
+        <button onClick={(event) => onToggleTheme(event.currentTarget)} title={theme === "dark" ? "الوضع الفاتح" : theme === "gold" ? "الوضع الذهبي" : theme === "red" ? "الثيم الأحمر" : "الوضع الداكن"}>
           {theme === "dark" ? <Sun size={16} /> : theme === "gold" ? <Sparkles size={16} /> : theme === "red" ? <Heart size={16} /> : <Moon size={16} />}
         </button>
         <button onClick={onBackup} title="النسخ والاستعادة"><ShieldCheck size={16} /></button>
