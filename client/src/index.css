@@ -3964,3 +3964,56 @@ html.red .detail-payments .section-head p {
     transform: none;
   }
 }
+
+
+/* Dashboard motion system */
+.dashboard-page {
+  --dashboard-motion: cubic-bezier(.2,.75,.25,1);
+  animation: dashboard-page-enter .55s var(--dashboard-motion) both;
+}
+.dashboard-page .dashboard-heading,
+.dashboard-page .quick-actions,
+.dashboard-page .hero-summary,
+.dashboard-page .dashboard-kpis,
+.dashboard-page .dashboard-chart,
+.dashboard-page .recent-card,
+.dashboard-page .dashboard-accounts {
+  animation: dashboard-item-enter .58s var(--dashboard-motion) both;
+}
+.dashboard-page .quick-actions { animation-delay: 55ms; }
+.dashboard-page .hero-summary { animation-delay: 90ms; }
+.dashboard-page .dashboard-kpis { animation-delay: 130ms; }
+.dashboard-page .dashboard-chart { animation-delay: 175ms; }
+.dashboard-page .recent-card { animation-delay: 220ms; }
+.dashboard-page .dashboard-accounts { animation-delay: 265ms; }
+.dashboard-page :is(.stat-card, .account-card, .quick-action, .recent-card, .hero-summary) {
+  transition: transform .24s var(--dashboard-motion), box-shadow .24s ease,
+    border-color .24s ease, background-color .24s ease;
+}
+.dashboard-page :is(.stat-card, .account-card, .quick-action):hover {
+  transform: translateY(-4px);
+}
+.dashboard-page :is(button, a, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+.dashboard-page :is(button, a, [role="button"]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--theme-accent) 55%, transparent);
+  outline-offset: 3px;
+}
+@keyframes dashboard-page-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dashboard-item-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page,
+  .dashboard-page * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
