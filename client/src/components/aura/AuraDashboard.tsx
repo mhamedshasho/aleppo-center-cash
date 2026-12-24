@@ -25,7 +25,6 @@ const navBottom: { key: PageKey; label: string; icon: LucideIcon }[] = [
 ];
 
 const pages: Record<string, () => ReactNode> = {
-  dashboard: () => <Dashboard />,
   products: () => <Products />,
   users: () => <UsersPage />,
   analytics: () => <Analytics />,
