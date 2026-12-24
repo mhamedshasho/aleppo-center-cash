@@ -65,6 +65,19 @@ function getAuthErrorMessage(error: unknown, mode: Mode) {
     return "كلمة المرور قصيرة. استخدم ٨ محارف أو أكثر.";
   }
 
+  if (
+    normalized.includes("failed to fetch") ||
+    normalized.includes("networkerror") ||
+    normalized.includes("network error") ||
+    normalized.includes("load failed") ||
+    normalized.includes("fetch failed") ||
+    normalized.includes("err_network") ||
+    normalized.includes("timed out") ||
+    normalized.includes("timeout")
+  ) {
+    return "تعذر الاتصال بخدمة Supabase. تحقق من اتصال الإنترنت ثم أعد المحاولة. لم يتم تأكيد تنفيذ الطلب.";
+  }
+
   return raw || (mode === "signup" ? "تعذر إنشاء الحساب حالياً." : "تعذر تسجيل الدخول حالياً.");
 }
 
