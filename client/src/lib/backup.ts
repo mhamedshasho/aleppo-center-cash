@@ -1,4 +1,4 @@
-import { neonClient } from "@/lib/neonClient";
+import { supabase } from "@/lib/supabase";
 
 type RestorationSnapshot = {
   format: "aleppo-center-cash-restoration";
@@ -60,8 +60,8 @@ async function deriveKey(password: string, salt: Uint8Array, iterations: number)
 }
 
 export async function createCloudBackup(workspaceId: string) {
-  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
-  const { data, error } = await neonClient.functions.invoke("workspace-backup", {
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.functions.invoke("workspace-backup", {
     body: { action: "backup", workspaceId },
   });
   if (error) throw error;
@@ -69,8 +69,8 @@ export async function createCloudBackup(workspaceId: string) {
 }
 
 export async function exportRestorationSnapshot(workspaceId: string) {
-  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
-  const { data, error } = await neonClient.functions.invoke("workspace-backup", {
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.functions.invoke("workspace-backup", {
     body: { action: "export", workspaceId },
   });
   if (error) throw error;
@@ -114,7 +114,7 @@ export async function restoreEncryptedRestorationFile(
   password: string,
   file: File,
 ) {
-  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
   if (password.length < 8) throw new Error("restore_password_too_short");
   if (file.size > MAX_RESTORATION_FILE_BYTES) throw new Error("restoration_file_too_large");
 
@@ -165,7 +165,7 @@ export async function restoreEncryptedRestorationFile(
       throw new Error("invalid_backup");
     }
 
-    const { data, error } = await neonClient.functions.invoke("workspace-backup", {
+    const { data, error } = await supabase.functions.invoke("workspace-backup", {
       body: { action: "restore_file", workspaceId, password, snapshot },
     });
     if (error) throw error;
@@ -177,8 +177,8 @@ export async function restoreEncryptedRestorationFile(
 }
 
 export async function setCloudRestorePassword(workspaceId: string, password: string) {
-  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
-  const { data, error } = await neonClient.functions.invoke("workspace-backup", {
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.functions.invoke("workspace-backup", {
     body: { action: "set_password", workspaceId, password },
   });
   if (error) throw error;
@@ -186,8 +186,8 @@ export async function setCloudRestorePassword(workspaceId: string, password: str
 }
 
 export async function restoreCloudBackup(workspaceId: string, password: string) {
-  if (!neonClient) throw new Error("Neon غير مهيأ بعد");
-  const { data, error } = await neonClient.functions.invoke("workspace-backup", {
+  if (!supabase) throw new Error("Neon غير مهيأ بعد");
+  const { data, error } = await supabase.functions.invoke("workspace-backup", {
     body: { action: "restore", workspaceId, password },
   });
   if (error) throw error;
