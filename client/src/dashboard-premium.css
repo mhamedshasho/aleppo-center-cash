@@ -147,7 +147,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .mini-account { min-height: 70px; padding-block: 11px; }
 .mini-account strong { font-size: 13px; }
 .mini-account span { margin-top: 4px; font-size: 10px; }
-.mini-balance { font-size: 13px; }
+.mini-balance { max-width: 145px; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: end; }
 .text-btn { font-size: 11px; }
 .empty-state { min-height: 155px; }
 
