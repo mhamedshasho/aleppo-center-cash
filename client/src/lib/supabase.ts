@@ -5,7 +5,7 @@ const configuredSupabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHAB
 
 // The publishable key is intentionally safe for client-side applications.
 // Keeping these fallbacks makes the standalone Android build use the same
-// Supabase project as the Vercel deployment even when CI has no Vercel env vars.
+// Supabase project as the hosted web application even when CI has no host-specific environment variables.
 const supabaseUrl =
   configuredSupabaseUrl || "https://xjiugcycrmthmaclvcwx.supabase.co";
 const supabasePublishableKey =
