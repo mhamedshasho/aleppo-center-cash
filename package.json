@@ -148,7 +148,11 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Aleppo-Center-Cash-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Aleppo-Center-Cash-Portable.${ext}"
     }
   },
   "main": "electron/main.cjs"
