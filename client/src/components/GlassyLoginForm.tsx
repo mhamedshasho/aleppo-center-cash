@@ -14,6 +14,7 @@ type GlassyLoginFormProps = {
   onPasswordChange: (value: string) => void;
   busy?: boolean;
   awaitingEmailVerification?: boolean;
+  emailLinkVerification?: boolean;
   verificationCode?: string;
   onVerificationCodeChange?: (value: string) => void;
   onSubmit: () => void;
@@ -31,6 +32,7 @@ export default function GlassyLoginForm({
   onPasswordChange,
   busy = false,
   awaitingEmailVerification = false,
+  emailLinkVerification = false,
   verificationCode = "",
   onVerificationCodeChange,
   onSubmit,
@@ -44,8 +46,8 @@ export default function GlassyLoginForm({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (awaitingEmailVerification) onVerifyEmail?.();
-    else onSubmit();
+    if (awaitingEmailVerification && !emailLinkVerification) onVerifyEmail?.();
+    else if (!awaitingEmailVerification) onSubmit();
   };
 
   return (
@@ -88,12 +90,19 @@ export default function GlassyLoginForm({
               <h1 className="glassy-heading">{awaitingEmailVerification ? "تأكيد البريد الإلكتروني" : isSignup ? "إنشاء حساب" : "تسجيل الدخول"}</h1>
               <p className="glassy-description">
                 {awaitingEmailVerification
-                  ? "أدخل رمز التحقق المكوّن من 6 أرقام والمرسل إلى بريدك الإلكتروني."
+                  ? (emailLinkVerification ? "افتح رسالة التأكيد التي أرسلناها إلى بريدك الإلكتروني واضغط على الرابط لتفعيل حسابك." : "أدخل رمز التحقق المكوّن من 6 أرقام والمرسل إلى بريدك الإلكتروني.")
                   : isSignup
                     ? "أنشئ حسابك للوصول إلى مساحة العمل المشتركة."
                     : "أهلاً بعودتك. سجّل الدخول للمتابعة إلى مساحة عملك."}
               </p>
 
+              {awaitingEmailVerification && emailLinkVerification ? (
+                <div className="glassy-verification-message" role="status">
+                  <span className="glassy-verification-icon"><Mail size={20} /></span>
+                  <p>أرسلنا رسالة تأكيد إلى هذا البريد. افتحها واضغط رابط التأكيد، ثم ارجع إلى التطبيق وسجّل الدخول.</p>
+                  <strong dir="ltr">{email}</strong>
+                </div>
+              ) : (
               <form className="glassy-auth-form" onSubmit={submit}>
                 {awaitingEmailVerification ? (
                   <label className="glassy-field">
@@ -161,10 +170,11 @@ export default function GlassyLoginForm({
                   {!busy && <ArrowRight size={17} />}
                 </motion.button>
               </form>
+              )}
 
               {awaitingEmailVerification ? (
                 <div className="glassy-auth-footer glassy-verification-footer">
-                  <button type="button" onClick={onResendVerification} disabled={busy}>إعادة إرسال رمز التحقق</button>
+                  <button type="button" onClick={onResendVerification} disabled={busy}>{emailLinkVerification ? "إعادة إرسال رسالة التأكيد" : "إعادة إرسال رمز التحقق"}</button>
                   <button type="button" onClick={onBackFromVerification}>العودة إلى تسجيل الدخول</button>
                 </div>
               ) : (
@@ -180,7 +190,7 @@ export default function GlassyLoginForm({
             </motion.div>
           </AnimatePresence>
 
-          <div className="glassy-security-note"><LockKeyhole size={13} /> تسجيل الدخول محمي عبر Neon</div>
+          <div className="glassy-security-note"><LockKeyhole size={13} /> تسجيل الدخول محمي عبر Supabase</div>
         </div>
 
         <div className="glassy-auth-panel glassy-welcome-panel">
