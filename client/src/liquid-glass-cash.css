@@ -1,0 +1,153 @@
+/* Liquid Glass surfaces for Aleppo Center Cash.
+   Pure CSS: no custom-element runtime, image dependency, or new package. */
+:root {
+  --cash-glass-blur: 22px;
+  --cash-glass-border: color-mix(in srgb, var(--theme-border, #dce7e1) 72%, white 28%);
+  --cash-glass-highlight: color-mix(in srgb, white 58%, transparent);
+}
+
+.app-shell {
+  background:
+    radial-gradient(ellipse at 82% 4%, color-mix(in srgb, var(--theme-accent, #4da98a) 8%, transparent), transparent 32%),
+    var(--theme-background, #f5f6f3);
+}
+
+.app-shell .topbar {
+  background: color-mix(in srgb, var(--theme-surface, #fff) 72%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--theme-border, #dce7e1) 72%, transparent);
+  -webkit-backdrop-filter: blur(var(--cash-glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--cash-glass-blur)) saturate(1.35);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--theme-text, #18353a) 5%, transparent);
+}
+
+.app-shell .desktop-sidebar {
+  background: color-mix(in srgb, var(--theme-sidebar, #173f47) 91%, transparent);
+  border-inline-end: 1px solid rgba(255,255,255,.10);
+  -webkit-backdrop-filter: blur(28px) saturate(1.45);
+  backdrop-filter: blur(28px) saturate(1.45);
+  box-shadow: 12px 0 38px rgba(16, 45, 39, .10);
+}
+
+.app-shell .desktop-workspace,
+.app-shell .desktop-cloud-status,
+.app-shell .desktop-profile,
+.app-shell .desktop-quick-actions button {
+  border-color: rgba(255,255,255,.13);
+  background: rgba(255,255,255,.075);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.app-shell .desktop-workspace:hover,
+.app-shell .desktop-quick-actions button:hover {
+  background: rgba(255,255,255,.13);
+}
+
+.app-shell .desktop-nav-active-indicator {
+  border-color: rgba(193, 239, 218, .27);
+  background: rgba(151, 220, 190, .18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 10px 28px rgba(0,0,0,.12);
+  -webkit-backdrop-filter: blur(20px) saturate(1.55);
+  backdrop-filter: blur(20px) saturate(1.55);
+}
+
+.accountant-dashboard .accountant-overview,
+.accountant-dashboard .accountant-kpi,
+.accountant-dashboard .accountant-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--cash-glass-border);
+  background: color-mix(in srgb, var(--theme-surface, #fff) 76%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--cash-glass-highlight),
+    0 18px 42px color-mix(in srgb, var(--theme-text, #18353a) 7%, transparent);
+  -webkit-backdrop-filter: blur(var(--cash-glass-blur)) saturate(1.3);
+  backdrop-filter: blur(var(--cash-glass-blur)) saturate(1.3);
+}
+
+.accountant-dashboard .accountant-overview::before,
+.accountant-dashboard .accountant-kpi::before,
+.accountant-dashboard .accountant-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(145deg, rgba(255,255,255,.20), transparent 42%);
+  opacity: .72;
+}
+
+.accountant-dashboard .accountant-overview {
+  border-radius: 26px;
+}
+
+.accountant-dashboard .accountant-overview-side > div {
+  border-color: color-mix(in srgb, var(--theme-border, #dce7e1) 68%, transparent);
+  background: color-mix(in srgb, var(--theme-surface, #fff) 54%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.accountant-dashboard .accountant-kpi {
+  transition: transform .24s cubic-bezier(.2,.75,.25,1), border-color .24s ease, box-shadow .24s ease;
+}
+
+.accountant-dashboard .accountant-kpi:hover {
+  border-color: color-mix(in srgb, var(--theme-accent, #4da98a) 42%, var(--theme-border, #dce7e1));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.62), 0 22px 48px color-mix(in srgb, var(--theme-text, #18353a) 10%, transparent);
+}
+
+.accountant-dashboard .accountant-panel {
+  border-radius: 22px;
+}
+
+.app-shell .topbar .icon-btn,
+.accountant-dashboard .accountant-heading-actions button,
+.accountant-dashboard .accountant-currency-switch {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.app-shell .topbar .icon-btn {
+  border: 1px solid color-mix(in srgb, var(--theme-border, #dce7e1) 75%, transparent);
+  background: color-mix(in srgb, var(--theme-surface, #fff) 58%, transparent);
+}
+
+.app-shell .topbar .icon-btn:hover {
+  background: color-mix(in srgb, var(--theme-accent, #4da98a) 13%, var(--theme-surface, #fff));
+}
+
+@media (max-width: 760px) {
+  :root { --cash-glass-blur: 16px; }
+  .app-shell .topbar {
+    background: color-mix(in srgb, var(--theme-surface, #fff) 84%, transparent);
+  }
+  .accountant-dashboard .accountant-overview,
+  .accountant-dashboard .accountant-kpi,
+  .accountant-dashboard .accountant-panel {
+    -webkit-backdrop-filter: blur(14px) saturate(1.18);
+    backdrop-filter: blur(14px) saturate(1.18);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .topbar,
+  .app-shell .desktop-sidebar,
+  .app-shell .desktop-workspace,
+  .app-shell .desktop-cloud-status,
+  .app-shell .desktop-profile,
+  .accountant-dashboard .accountant-overview,
+  .accountant-dashboard .accountant-kpi,
+  .accountant-dashboard .accountant-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--theme-surface, #fff);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accountant-dashboard .accountant-kpi { transition: none; }
+}
